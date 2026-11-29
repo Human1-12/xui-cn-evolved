@@ -60,6 +60,24 @@ _openapi:
         at most once.
       url: '#delete-many-inbounds-in-one-call-processes-the-list-sequentially-failures-are-reported-per-id-and-the-rest-still-proceed-restarts-xray-at-most-once'
     - depth: 2
+      title: 'One-click batch creation: build 1-100 certificate-free inbounds in one
+        call, each with its own UUID/keys/subId. protocol selects the preset:
+        "reality" (VLESS + TCP + REALITY + Vision, default), "ss2022"
+        (Shadowsocks 2022-blake3-aes-256-gcm), "vmess" (VMess + TCP) or
+        "vlessTcp" (VLESS + TCP, no TLS). Ports are allocated upward from
+        portStart, skipping ports already in use, and opened in ufw/firewalld
+        when one is active. An empty body creates 10 REALITY nodes from port
+        20000.'
+      url: '#one-click-batch-creation-build-1-100-certificate-free-inbounds-in-one-call-each-with-its-own-uuidkeyssubid-protocol-selects-the-preset-reality-vless--tcp--reality--vision-default-ss2022-shadowsocks-2022-blake3-aes-256-gcm-vmess-vmess--tcp-or-vlesstcp-vless--tcp-no-tls-ports-are-allocated-upward-from-portstart-skipping-ports-already-in-use-and-opened-in-ufwfirewalld-when-one-is-active-an-empty-body-creates-10-reality-nodes-from-port-20000'
+    - depth: 2
+      title: One-click relay wizard (port forwarding). Creates a tunnel inbound on the
+        relay machine (relayNodeId, or this panel when omitted) that forwards
+        TCP+UDP to the landing inbound, and adds a "via relay" host to the
+        landing so its share links gain a relayed line. Encryption stays end to
+        end; the landing sees the relay IP, so per-client IP limits do not apply
+        to relayed users.
+      url: '#one-click-relay-wizard-port-forwarding-creates-a-tunnel-inbound-on-the-relay-machine-relaynodeid-or-this-panel-when-omitted-that-forwards-tcpudp-to-the-landing-inbound-and-adds-a-via-relay-host-to-the-landing-so-its-share-links-gain-a-relayed-line-encryption-stays-end-to-end-the-landing-sees-the-relay-ip-so-per-client-ip-limits-do-not-apply-to-relayed-users'
+    - depth: 2
       title: 'Replace an inbound’s configuration. Body shape mirrors /add, but the
         inbound keeps its stored client list and enable flag: settings.clients
         and enable in the body are ignored. Manage clients through the
@@ -152,6 +170,22 @@ _openapi:
           failures are reported per id and the rest still proceed. Restarts xray
           at most once.
         id: delete-many-inbounds-in-one-call-processes-the-list-sequentially-failures-are-reported-per-id-and-the-rest-still-proceed-restarts-xray-at-most-once
+      - content: 'One-click batch creation: build 1-100 certificate-free inbounds in one
+          call, each with its own UUID/keys/subId. protocol selects the preset:
+          "reality" (VLESS + TCP + REALITY + Vision, default), "ss2022"
+          (Shadowsocks 2022-blake3-aes-256-gcm), "vmess" (VMess + TCP) or
+          "vlessTcp" (VLESS + TCP, no TLS). Ports are allocated upward from
+          portStart, skipping ports already in use, and opened in ufw/firewalld
+          when one is active. An empty body creates 10 REALITY nodes from port
+          20000.'
+        id: one-click-batch-creation-build-1-100-certificate-free-inbounds-in-one-call-each-with-its-own-uuidkeyssubid-protocol-selects-the-preset-reality-vless--tcp--reality--vision-default-ss2022-shadowsocks-2022-blake3-aes-256-gcm-vmess-vmess--tcp-or-vlesstcp-vless--tcp-no-tls-ports-are-allocated-upward-from-portstart-skipping-ports-already-in-use-and-opened-in-ufwfirewalld-when-one-is-active-an-empty-body-creates-10-reality-nodes-from-port-20000
+      - content: One-click relay wizard (port forwarding). Creates a tunnel inbound on
+          the relay machine (relayNodeId, or this panel when omitted) that
+          forwards TCP+UDP to the landing inbound, and adds a "via relay" host
+          to the landing so its share links gain a relayed line. Encryption
+          stays end to end; the landing sees the relay IP, so per-client IP
+          limits do not apply to relayed users.
+        id: one-click-relay-wizard-port-forwarding-creates-a-tunnel-inbound-on-the-relay-machine-relaynodeid-or-this-panel-when-omitted-that-forwards-tcpudp-to-the-landing-inbound-and-adds-a-via-relay-host-to-the-landing-so-its-share-links-gain-a-relayed-line-encryption-stays-end-to-end-the-landing-sees-the-relay-ip-so-per-client-ip-limits-do-not-apply-to-relayed-users
       - content: 'Replace an inbound’s configuration. Body shape mirrors /add, but the
           inbound keeps its stored client list and enable flag: settings.clients
           and enable in the body are ignored. Manage clients through the
@@ -191,19 +225,25 @@ _openapi:
       - content: Replace the entire fallback list for a master inbound. Body is JSON.
           Triggers an Xray restart.
         id: replace-the-entire-fallback-list-for-a-master-inbound-body-is-json-triggers-an-xray-restart
-    contents: []
+    contents:
+      - content: relayPort 0 picks the first free port from 30001 on the relay machine.
+          relayAddress / landingAddress default to the node address; they are
+          required when that side is this panel. If the landing had no hosts, a
+          blank "direct" host is added first so its direct link survives, unless
+          dropDirect is true. A local relay port is opened in ufw/firewalld when
+          one is active; a node relay reports firewallOnNode=true and its
+          firewall must be opened on that node.
+        heading: one-click-relay-wizard-port-forwarding-creates-a-tunnel-inbound-on-the-relay-machine-relaynodeid-or-this-panel-when-omitted-that-forwards-tcpudp-to-the-landing-inbound-and-adds-a-via-relay-host-to-the-landing-so-its-share-links-gain-a-relayed-line-encryption-stays-end-to-end-the-landing-sees-the-relay-ip-so-per-client-ip-limits-do-not-apply-to-relayed-users
 ---
 
 {/* This file was generated by Fumadocs. Do not edit this file directly. Any changes should be made by running the generation command again. */}
 
 export default function Layout(props) {
-  const { APIPage, OpenAPIPage } = props.components ?? {};
-  // "APIPage" is the old name from v10, this allows both for backward compatibility
-  const Comp = OpenAPIPage ?? APIPage;
+  const { OpenAPIPage } = props.components ?? {};
   return (
     <>
       {props.children}
-      <Comp document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/inbounds/list","method":"get"},{"path":"/panel/api/inbounds/list/slim","method":"get"},{"path":"/panel/api/inbounds/options","method":"get"},{"path":"/panel/api/inbounds/allLinks","method":"get"},{"path":"/panel/api/inbounds/get/{id}","method":"get"},{"path":"/panel/api/inbounds/add","method":"post"},{"path":"/panel/api/inbounds/del/{id}","method":"post"},{"path":"/panel/api/inbounds/bulkDel","method":"post"},{"path":"/panel/api/inbounds/update/{id}","method":"post"},{"path":"/panel/api/inbounds/setEnable/{id}","method":"post"},{"path":"/panel/api/inbounds/{id}/subSortIndex","method":"post"},{"path":"/panel/api/inbounds/{id}/resetTraffic","method":"post"},{"path":"/panel/api/inbounds/{id}/delAllClients","method":"post"},{"path":"/panel/api/inbounds/resetAllTraffics","method":"post"},{"path":"/panel/api/inbounds/import","method":"post"},{"path":"/panel/api/inbounds/pushClientTraffics","method":"post"},{"path":"/panel/api/inbounds/{id}/fallbacks","method":"get"},{"path":"/panel/api/inbounds/{id}/fallbacks","method":"post"}]} showTitle />
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/inbounds/list","method":"get"},{"path":"/panel/api/inbounds/list/slim","method":"get"},{"path":"/panel/api/inbounds/options","method":"get"},{"path":"/panel/api/inbounds/allLinks","method":"get"},{"path":"/panel/api/inbounds/get/{id}","method":"get"},{"path":"/panel/api/inbounds/add","method":"post"},{"path":"/panel/api/inbounds/del/{id}","method":"post"},{"path":"/panel/api/inbounds/bulkDel","method":"post"},{"path":"/panel/api/inbounds/oneclick/reality","method":"post"},{"path":"/panel/api/inbounds/relay/portforward","method":"post"},{"path":"/panel/api/inbounds/update/{id}","method":"post"},{"path":"/panel/api/inbounds/setEnable/{id}","method":"post"},{"path":"/panel/api/inbounds/{id}/subSortIndex","method":"post"},{"path":"/panel/api/inbounds/{id}/resetTraffic","method":"post"},{"path":"/panel/api/inbounds/{id}/delAllClients","method":"post"},{"path":"/panel/api/inbounds/resetAllTraffics","method":"post"},{"path":"/panel/api/inbounds/import","method":"post"},{"path":"/panel/api/inbounds/pushClientTraffics","method":"post"},{"path":"/panel/api/inbounds/{id}/fallbacks","method":"get"},{"path":"/panel/api/inbounds/{id}/fallbacks","method":"post"}]} showTitle />
     </>
   );
 }
