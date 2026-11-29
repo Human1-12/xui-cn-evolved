@@ -198,3 +198,29 @@ func TestUdpAssociationTouchDoesNotRefreshReusedID(t *testing.T) {
 		t.Fatal("replacement association timestamp changed after stale touch")
 	}
 }
+
+// A client may send its FIN well after the payload; a STOP_SENDING in between turns
+// its Close into "close called for canceled stream" (flaked CI under -race).
+func TestCompleteUniStreamIsNotCanceledBeforeTheClientFIN(t *testing.T) {
+	server, client, clientID, password := startLifecycleTestServer(t, "127.0.0.1:1", "late-fin@x")
+	authenticatedServerConnection(t, server, clientID)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	tlsState := client.ConnectionState().TLS
+	token, err := tlsState.ExportKeyingMaterial(string(clientID[:]), []byte(password), 32)
+	if err != nil {
+		t.Fatalf("derive authentication token: %v", err)
+	}
+	stream, err := client.OpenUniStreamSync(ctx)
+	if err != nil {
+		t.Fatalf("open authentication stream: %v", err)
+	}
+	auth := append([]byte{ProtocolVersion, CmdAuthenticate}, clientID[:]...)
+	if _, err := stream.Write(append(auth, token...)); err != nil {
+		t.Fatalf("write authentication: %v", err)
+	}
+	time.Sleep(300 * time.Millisecond)
+	if err := stream.Close(); err != nil {
+		t.Fatalf("closing a fully read stream after a pause = %v, want nil", err)
+	}
+}

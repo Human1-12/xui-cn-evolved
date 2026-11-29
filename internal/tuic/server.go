@@ -488,7 +488,8 @@ func (s *Server) handleUniStream(
 	udpAssociations *udpAssociationRegistry,
 	relayWg *sync.WaitGroup,
 ) {
-	defer stream.CancelRead(0)
+	complete := false
+	defer func() { finishUniStream(stream, complete) }()
 	_, cmd, err := ReadCommand(stream)
 	if err != nil {
 		return
@@ -511,6 +512,7 @@ func (s *Server) handleUniStream(
 			_ = conn.CloseWithError(0x100, "tuic: authentication failed")
 			return
 		}
+		complete = true
 	case CmdDissociate:
 		if _, err := waitForAuth(); err != nil {
 			return
@@ -519,6 +521,7 @@ func (s *Server) handleUniStream(
 		if _, err := io.ReadFull(stream, assocIDBytes[:]); err != nil {
 			return
 		}
+		complete = true
 		assocID := binary.BigEndian.Uint16(assocIDBytes[:])
 		if udpAssociations.dissociate(assocID) {
 			s.logf(tuicLogInfo, "UDP association %d closed", assocID)
@@ -538,8 +541,25 @@ func (s *Server) handleUniStream(
 		if err != nil {
 			return
 		}
+		complete = true
 		s.handlePacket(ctx, conn, user, hdr, payload, packetTransportStream, udpAssociations, relayWg)
 	}
+}
+
+// uniStreamFinGrace bounds how long a parsed stream may hold its credit waiting for FIN.
+const uniStreamFinGrace = time.Second
+
+// finishUniStream waits briefly for the FIN of a fully parsed stream: cancelling it
+// first sends STOP_SENDING, which makes a well-behaved client's Close fail.
+func finishUniStream(stream *quic.ReceiveStream, complete bool) {
+	if complete {
+		_ = stream.SetReadDeadline(time.Now().Add(uniStreamFinGrace))
+		var probe [1]byte
+		if _, err := stream.Read(probe[:]); errors.Is(err, io.EOF) {
+			return
+		}
+	}
+	stream.CancelRead(0)
 }
 
 func (s *Server) handleBiStream(
