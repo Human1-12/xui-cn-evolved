@@ -6,8 +6,6 @@ blue='\033[0;34m'
 yellow='\033[0;33m'
 plain='\033[0m'
 
-cur_dir=$(pwd)
-
 xui_folder="${XUI_MAIN_FOLDER:=/usr/local/x-ui}"
 xui_service="${XUI_SERVICE:=/etc/systemd/system}"
 
@@ -36,7 +34,7 @@ arch() {
         armv6* | armv6) echo 'armv6' ;;
         armv5* | armv5) echo 'armv5' ;;
         s390x) echo 's390x' ;;
-        *) echo -e "${green}Unsupported CPU architecture! ${plain}" && rm -f install.sh && exit 1 ;;
+        *) echo -e "${green}Unsupported CPU architecture! ${plain}" && rm -f "$(realpath "$0")" && exit 1 ;;
     esac
 }
 
@@ -86,7 +84,7 @@ is_port_in_use() {
         return
     fi
     if command -v netstat > /dev/null 2>&1; then
-        netstat -lnt 2> /dev/null | awk -v p=":${port}$" '$4 ~ p {exit 0} END {exit 1}'
+        netstat -lnt 2> /dev/null | awk -v p=":${port} " '$4 ~ p {exit 0} END {exit 1}'
         return
     fi
     if command -v lsof > /dev/null 2>&1; then
@@ -157,7 +155,7 @@ write_install_result() {
     local u="$1" p="$2" port="$3" wbp="$4" scheme="$5" host="$6" token="$7" dbtype="$8"
     local result_file="/etc/x-ui/install-result.env"
     local url_host="${host:-SERVER_IP_UNKNOWN}"
-    install -d -m 755 /etc/x-ui 2> /dev/null
+    install -d -m 700 /etc/x-ui 2> /dev/null
     local prev_umask
     prev_umask=$(umask)
     umask 077
@@ -873,6 +871,24 @@ prompt_and_setup_ssl() {
             # User chose Let's Encrypt IP certificate option
             echo -e "${green}Using Let's Encrypt for IP certificate (shortlived profile)...${plain}"
 
+            # Confirm the auto-detected IP before issuing for it: with asymmetric
+            # routing / multi-WAN the echo services can return a transit address.
+            if [[ "$NONINTERACTIVE" != "1" ]]; then
+                local ip_confirm=""
+                read -rp "Is ${server_ip} the correct incoming public IPv4 address for this server? [Default y]: " ip_confirm
+                if [[ -n "$ip_confirm" && "$ip_confirm" != "y" && "$ip_confirm" != "Y" ]]; then
+                    server_ip=""
+                    while [[ -z "$server_ip" ]]; do
+                        read -rp "Please enter your server's public IPv4 address: " server_ip
+                        server_ip="${server_ip// /}"
+                        if [[ ! "$server_ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+                            echo -e "${red}Invalid IPv4 address. Please try again.${plain}"
+                            server_ip=""
+                        fi
+                    done
+                fi
+            fi
+
             # Ask for optional IPv6
             local ipv6_addr=""
             prompt_or_default ipv6_addr "Do you have an IPv6 address to include? (leave empty to skip): " "" XUI_SSL_IPV6
@@ -968,10 +984,8 @@ prompt_and_setup_ssl() {
 
             local bind_local=""
             if [[ "$NONINTERACTIVE" == "1" ]]; then
-                # Cloud images stay reachable on their public interface by default.
-                # Set XUI_BIND_LOCAL=y for a headless install that should instead
-                # bind loopback only (SSH-tunnel / reverse-proxy access).
-                bind_local="${XUI_BIND_LOCAL:-n}"
+                # Cloud images must stay reachable on their public interface.
+                bind_local="n"
             else
                 read -rp "Bind the panel to 127.0.0.1 only? (recommended — forces SSH tunnel / reverse-proxy access) [y/N]: " bind_local
             fi
@@ -1186,7 +1200,7 @@ EOF
                     config_port="${XUI_PANEL_PORT}"
                     echo -e "${yellow}Your Panel Port is: ${config_port}${plain}"
                 else
-                    config_port=$(pick_random_free_port)
+                    config_port=$(shuf -i 1024-62000 -n 1)
                     echo -e "${yellow}Generated random port: ${config_port}${plain}"
                 fi
             else
@@ -1195,7 +1209,7 @@ EOF
                     read -rp "Please set up the panel port: " config_port
                     echo -e "${yellow}Your Panel Port is: ${config_port}${plain}"
                 else
-                    config_port=$(pick_random_free_port)
+                    config_port=$(shuf -i 1024-62000 -n 1)
                     echo -e "${yellow}Generated random port: ${config_port}${plain}"
                 fi
             fi
@@ -1214,7 +1228,7 @@ EOF
             prompt_and_setup_ssl "${config_port}" "${config_webBasePath}" "${server_ip}"
 
             # Retrieve the API token for display
-            local config_apiToken=$(${xui_folder}/x-ui setting -getApiToken true | grep -Eo 'apiToken: .+' | awk '{print $2}')
+            local config_apiToken=$(${xui_folder}/x-ui setting -getApiToken | grep -Eo 'apiToken: .+' | awk '{print $2}')
 
             # Display final credentials and access information
             echo ""
@@ -1222,20 +1236,12 @@ EOF
             echo -e "${green}     Panel Installation Complete!         ${plain}"
             echo -e "${green}═══════════════════════════════════════════${plain}"
             echo -e "${green}Username:    ${config_username}${plain}"
-            if [[ "$NONINTERACTIVE" == "1" ]]; then
-                echo -e "${green}Password:    (saved to /etc/x-ui/install-result.env, mode 600 — hidden from logs)${plain}"
-            else
-                echo -e "${green}Password:    ${config_password}${plain}"
-            fi
+            echo -e "${green}Password:    ${config_password}${plain}"
             echo -e "${green}Port:        ${config_port}${plain}"
             echo -e "${green}WebBasePath: ${config_webBasePath}${plain}"
             echo -e "${green}Database:    ${db_label}${plain}"
             echo -e "${green}Access URL:  ${SSL_SCHEME}://${SSL_HOST}:${config_port}/${config_webBasePath}${plain}"
-            if [[ "$NONINTERACTIVE" == "1" ]]; then
-                echo -e "${green}API Token:   (saved to /etc/x-ui/install-result.env, mode 600 — hidden from logs)${plain}"
-            else
-                echo -e "${green}API Token:   ${config_apiToken}${plain}"
-            fi
+            echo -e "${green}API Token:   ${config_apiToken}${plain}"
             echo -e "${green}═══════════════════════════════════════════${plain}"
             echo -e "${yellow}⚠ IMPORTANT: Save these credentials securely!${plain}"
             if [[ "$SSL_SCHEME" == "https" ]]; then
@@ -1256,26 +1262,20 @@ EOF
                 echo -e "${green}═══════════════════════════════════════════${plain}"
                 echo -e "${green}     PostgreSQL Credentials               ${plain}"
                 echo -e "${green}═══════════════════════════════════════════${plain}"
-                if [[ "$NONINTERACTIVE" == "1" ]]; then
-                    echo -e "${green}DB Name:  ${PG_DB}   User: ${PG_USER}   Host: ${PG_HOST}:${PG_PORT}${plain}"
-                    echo -e "${green}Password + DSN saved to ${xui_env_file} (mode 600) — hidden from logs.${plain}"
-                    echo -e "${yellow}⚠ The panel reads these credentials from ${xui_env_file}.${plain}"
-                else
-                    echo -e "${green}DB Name:    ${PG_DB}${plain}"
-                    echo -e "${green}Username:   ${PG_USER}${plain}"
-                    echo -e "${green}Password:   ${PG_PASS}${plain}"
-                    echo -e "${green}Host:       ${PG_HOST}${plain}"
-                    echo -e "${green}Port:       ${PG_PORT}${plain}"
-                    echo -e "${green}DSN:        ${xui_dsn}${plain}"
-                    echo -e "${green}Env file:   ${xui_env_file}${plain}"
-                    echo -e "${green}-------------------------------------------${plain}"
-                    echo -e "${green}Connect from this server:${plain}"
-                    echo -e "  ${blue}sudo -u postgres psql -d ${PG_DB}${plain}      (as the postgres superuser)"
-                    echo -e "  ${blue}PGPASSWORD='${PG_PASS}' psql -h ${PG_HOST} -p ${PG_PORT} -U ${PG_USER} -d ${PG_DB}${plain}"
-                    echo -e "${green}═══════════════════════════════════════════${plain}"
-                    echo -e "${yellow}⚠ The panel reads these credentials from ${xui_env_file}.${plain}"
-                    echo -e "${yellow}⚠ Save the password — it is not stored anywhere else in plain text.${plain}"
-                fi
+                echo -e "${green}DB Name:    ${PG_DB}${plain}"
+                echo -e "${green}Username:   ${PG_USER}${plain}"
+                echo -e "${green}Password:   ${PG_PASS}${plain}"
+                echo -e "${green}Host:       ${PG_HOST}${plain}"
+                echo -e "${green}Port:       ${PG_PORT}${plain}"
+                echo -e "${green}DSN:        ${xui_dsn}${plain}"
+                echo -e "${green}Env file:   ${xui_env_file}${plain}"
+                echo -e "${green}-------------------------------------------${plain}"
+                echo -e "${green}Connect from this server:${plain}"
+                echo -e "  ${blue}sudo -u postgres psql -d ${PG_DB}${plain}      (as the postgres superuser)"
+                echo -e "  ${blue}PGPASSWORD='${PG_PASS}' psql -h ${PG_HOST} -p ${PG_PORT} -U ${PG_USER} -d ${PG_DB}${plain}"
+                echo -e "${green}═══════════════════════════════════════════${plain}"
+                echo -e "${yellow}⚠ The panel reads these credentials from ${xui_env_file}.${plain}"
+                echo -e "${yellow}⚠ Save the password — it is not stored anywhere else in plain text.${plain}"
                 unset PG_USER PG_PASS PG_HOST PG_PORT PG_DB
             fi
 
@@ -1317,16 +1317,12 @@ EOF
             echo -e "Generated new random login credentials:"
             echo -e "###############################################"
             echo -e "${green}Username: ${config_username}${plain}"
-            if [[ "$NONINTERACTIVE" == "1" ]]; then
-                echo -e "${green}Password: (saved to /etc/x-ui/install-result.env, mode 600 — hidden from logs)${plain}"
-            else
-                echo -e "${green}Password: ${config_password}${plain}"
-            fi
+            echo -e "${green}Password: ${config_password}${plain}"
             echo -e "###############################################"
 
             # Persist a machine-parseable credentials file for cloud-init / MOTD.
             local config_apiToken
-            config_apiToken=$(${xui_folder}/x-ui setting -getApiToken true | grep -Eo 'apiToken: .+' | awk '{print $2}')
+            config_apiToken=$(${xui_folder}/x-ui setting -getApiToken | grep -Eo 'apiToken: .+' | awk '{print $2}')
             : "${SSL_SCHEME:=https}"
             : "${SSL_HOST:=${server_ip}}"
             write_install_result "${config_username}" "${config_password}" "${existing_port}" \
@@ -1369,6 +1365,13 @@ setup_fail2ban() {
 
     if [[ ! -x /usr/bin/x-ui ]]; then
         echo -e "${yellow}x-ui CLI not found; skipping Fail2ban auto-setup.${plain}"
+        return 0
+    fi
+
+    # Scripts older than v3.4.0 have no setup-fail2ban and exit 0 from the
+    # usage banner, which would read as success here.
+    if ! grep -q '"setup-fail2ban")' /usr/bin/x-ui; then
+        echo -e "${yellow}This x-ui.sh predates 'x-ui setup-fail2ban'; skipping Fail2ban auto-setup.${plain}"
         return 0
     fi
 
@@ -1415,83 +1418,64 @@ _install_xui_service_unit() {
     return 0
 }
 
-# --- Release integrity / port helpers --------------------------------------
-# Pick a random unused TCP port in the panel range, retrying on collision so the
-# panel is never assigned a port another service is already listening on.
-pick_random_free_port() {
-    local p attempts=0
-    while :; do
-        p=$(shuf -i 1024-62000 -n 1)
-        if ! is_port_in_use "$p"; then
-            echo "$p"
-            return 0
-        fi
-        attempts=$((attempts + 1))
-        if [[ $attempts -ge 20 ]]; then
-            echo "$p"
-            return 0
+# resolve_latest_tag prints the latest stable release tag. It prefers the web
+# releases/latest redirect, which is not subject to the unauthenticated API's
+# 60 req/h-per-IP limit that trips shared CI/CGNAT addresses (the install then
+# fails with "Failed to fetch x-ui version"), and falls back to the API.
+resolve_latest_tag() {
+    local url tag
+    url=$(curl -sSLI -o /dev/null -w '%{url_effective}' --retry 5 --retry-delay 3 --connect-timeout 15 --max-time 60 "https://github.com/Human1-12/proxy-panel-3xui/releases/latest" 2>/dev/null)
+    tag=${url##*/tag/}
+    if [[ "$tag" != "$url" && -n "$tag" && "$tag" != "latest" ]]; then
+        echo "$tag"
+        return 0
+    fi
+    curl -Ls --retry 5 --retry-delay 3 --connect-timeout 15 --max-time 60 "https://api.github.com/repos/Human1-12/proxy-panel-3xui/releases/latest" | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/'
+}
+
+# Releases publish <asset>.sha256 next to each archive. A mismatch or a failed
+# sidecar download aborts the install; only a 404 (releases predating the
+# sidecar) is tolerated with a warning.
+verify_release_checksum() {
+    local url="$1" file="$2" sums="$2.sha256" code expected actual
+    rm -f "${sums}"
+    code=$(curl -sL --retry 3 --retry-delay 3 --connect-timeout 15 --max-time 60 -o "${sums}" -w '%{http_code}' "${url}.sha256")
+    if [[ "${code}" == "404" ]]; then
+        rm -f "${sums}"
+        echo -e "${yellow}No checksum published for this release, skipping verification${plain}"
+        return 0
+    fi
+    if [[ "${code}" != "200" ]]; then
+        rm -f "${sums}" "${file}"
+        echo -e "${red}Failed to download the checksum for $(basename "${file}") (HTTP ${code})${plain}"
+        exit 1
+    fi
+    expected=$(awk 'NR == 1 {print $1}' "${sums}")
+    actual=$(sha256sum "${file}" | awk '{print $1}')
+    rm -f "${sums}"
+    if [[ ! "${expected}" =~ ^[0-9a-f]{64}$ || "${expected}" != "${actual}" ]]; then
+        rm -f "${file}"
+        echo -e "${red}Checksum mismatch for $(basename "${file}"): expected ${expected:-<none>}, got ${actual}${plain}"
+        exit 1
+    fi
+    echo -e "${green}Checksum verified: ${actual}${plain}"
+}
+
+# Older tags predate some of these files (x-ui.rc arrived in v2.8.4). Serving
+# main's copy against an old binary is the mismatch this pinning exists to
+# prevent, so probe before anything is stopped or removed and refuse the tag.
+require_repo_files() {
+    local ref="$1" name status
+    shift
+    [[ "${ref}" == "main" ]] && return 0
+    for name in "$@"; do
+        status=$(curl -sIL --retry 3 --connect-timeout 15 -o /dev/null -w '%{http_code}' "https://raw.githubusercontent.com/Human1-12/proxy-panel-3xui/${ref}/${name}")
+        if [[ "${status}" != "200" ]]; then
+            echo -e "${red}${name} is not available for ${ref} (HTTP ${status})${plain}"
+            echo -e "${red}Install a release that ships it, or 'dev' for the rolling build. Your existing installation has not been touched.${plain}"
+            exit 1
         fi
     done
-}
-
-# Print the lowercase hex SHA-256 of a file, using whichever tool is present
-# (sha256sum from coreutils/busybox, else openssl installed by install_base).
-sha256_of() {
-    local f="$1"
-    if command -v sha256sum > /dev/null 2>&1; then
-        sha256sum "$f" 2> /dev/null | awk '{print $1}'
-    elif command -v openssl > /dev/null 2>&1; then
-        openssl dgst -sha256 "$f" 2> /dev/null | awk '{print $NF}'
-    fi
-}
-
-# Fetch the SHA-256 digest the GitHub Releases API publishes for a release asset
-# (assets[].digest = "sha256:<hex>"). Prints the bare hex, or nothing when the
-# API is unreachable or the release predates digest support. Robust to pretty
-# and compact JSON: strip spaces, split objects/fields onto their own lines,
-# then take the first digest following the matching asset name.
-github_asset_sha256() {
-    local tag="$1" asset="$2"
-    curl -Ls --retry 3 --retry-delay 2 --connect-timeout 15 --max-time 60 \
-        "https://api.github.com/repos/Human1-12/proxy-panel-3xui/releases/tags/${tag}" 2> /dev/null \
-        | tr -d ' ' \
-        | tr ',{}' '\n\n\n' \
-        | awk -v a="\"name\":\"${asset}\"" '
-            $0 == a { found = 1 }
-            found && /^"digest":"sha256:/ {
-                sub(/^"digest":"sha256:/, "")
-                sub(/".*/, "")
-                print
-                exit
-            }'
-}
-
-# Verify a downloaded release tarball against its published digest. Returns 1
-# only on a definite mismatch (fail closed); a missing digest or missing hashing
-# tool is a warning (fail open) so transient issues don't block real installs.
-verify_download_checksum() {
-    local file="$1" tag="$2"
-    local asset="x-ui-linux-$(arch).tar.gz"
-    local expected actual
-    expected=$(github_asset_sha256 "$tag" "$asset")
-    if [[ -z "$expected" ]]; then
-        echo -e "${yellow}Warning: no published SHA-256 for ${asset} (tag ${tag}); skipping integrity check.${plain}" >&2
-        return 0
-    fi
-    actual=$(sha256_of "$file")
-    if [[ -z "$actual" ]]; then
-        echo -e "${yellow}Warning: neither sha256sum nor openssl available; skipping integrity check.${plain}" >&2
-        return 0
-    fi
-    if [[ "$actual" != "$expected" ]]; then
-        echo -e "${red}Integrity check FAILED for ${asset}${plain}"
-        echo -e "${red}  expected: ${expected}${plain}"
-        echo -e "${red}  actual:   ${actual}${plain}"
-        echo -e "${red}Refusing to install a corrupted or tampered archive.${plain}"
-        return 1
-    fi
-    echo -e "${green}Integrity check passed (sha256 verified).${plain}"
-    return 0
 }
 
 install_x-ui() {
@@ -1499,13 +1483,13 @@ install_x-ui() {
 
     # Download resources
     if [ $# == 0 ]; then
-        tag_version=$(curl -Ls --retry 5 --retry-delay 3 --connect-timeout 15 --max-time 60 "https://api.github.com/repos/Human1-12/proxy-panel-3xui/releases/latest" | grep '"tag_name":' | sed -E 's/.*"tag_name": ?"([^"]+)".*/\1/')
+        tag_version=$(resolve_latest_tag)
         if [[ ! -n "$tag_version" ]]; then
             echo -e "${red}Failed to fetch x-ui version, it may be due to GitHub API restrictions, please try it later${plain}"
             exit 1
         fi
         echo -e "Got x-ui latest version: ${tag_version}, beginning the installation..."
-        curl -fLR --retry 5 --retry-delay 3 --connect-timeout 15 --speed-limit 1024 --speed-time 120 -o ${xui_folder}-linux-$(arch).tar.gz https://github.com/Human1-12/proxy-panel-3xui/releases/download/${tag_version}/x-ui-linux-$(arch).tar.gz
+        curl -fLR --retry 5 --retry-delay 3 --connect-timeout 15 --speed-limit 1 --speed-time 300 -o ${xui_folder}-linux-$(arch).tar.gz https://github.com/Human1-12/proxy-panel-3xui/releases/download/${tag_version}/x-ui-linux-$(arch).tar.gz
         if [[ $? -ne 0 ]]; then
             echo -e "${red}Downloading x-ui failed, please be sure that your server can access GitHub ${plain}"
             exit 1
@@ -1515,6 +1499,7 @@ install_x-ui() {
             echo -e "${red}Downloaded x-ui release archive is empty${plain}"
             exit 1
         fi
+        verify_release_checksum "https://github.com/Human1-12/proxy-panel-3xui/releases/download/${tag_version}/x-ui-linux-$(arch).tar.gz" "${xui_folder}-linux-$(arch).tar.gz"
     else
         tag_version=$1
         # The rolling dev channel ships under a fixed, non-semver tag that is
@@ -1535,7 +1520,7 @@ install_x-ui() {
 
         url="https://github.com/Human1-12/proxy-panel-3xui/releases/download/${tag_version}/x-ui-linux-$(arch).tar.gz"
         echo -e "Beginning to install x-ui ${tag_version}"
-        curl -fLR --retry 5 --retry-delay 3 --connect-timeout 15 --speed-limit 1024 --speed-time 120 -o ${xui_folder}-linux-$(arch).tar.gz ${url}
+        curl -fLR --retry 5 --retry-delay 3 --connect-timeout 15 --speed-limit 1 --speed-time 300 -o ${xui_folder}-linux-$(arch).tar.gz ${url}
         if [[ $? -ne 0 ]]; then
             echo -e "${red}Download x-ui ${tag_version} failed, please check if the version exists ${plain}"
             exit 1
@@ -1545,15 +1530,35 @@ install_x-ui() {
             echo -e "${red}Downloaded x-ui release archive is empty${plain}"
             exit 1
         fi
+        verify_release_checksum "${url}" "${xui_folder}-linux-$(arch).tar.gz"
     fi
-    # Integrity check: verify the downloaded archive against the SHA-256 that the
-    # GitHub Releases API publishes for this asset. Fail closed on a mismatch.
-    if ! verify_download_checksum "${xui_folder}-linux-$(arch).tar.gz" "${tag_version}"; then
-        rm -f "${xui_folder}-linux-$(arch).tar.gz"
+    # x-ui.sh, x-ui.rc and the unit files must come from the same release as
+    # the binary; only the rolling dev build tracks main.
+    local script_ref="${tag_version}"
+    if [[ "${tag_version}" == "dev-latest" ]]; then
+        script_ref="main"
+    fi
+    # The unit files are only fetched when the release tarball lacks them, so
+    # they are checked at that point instead of here.
+    local required_files=("x-ui.sh")
+    [[ $release == "alpine" ]] && required_files+=("x-ui.rc")
+    require_repo_files "${script_ref}" "${required_files[@]}"
+    local xui_script_temp="/usr/bin/x-ui-temp.$$"
+    rm -f "${xui_script_temp}"
+    curl -fLRo "${xui_script_temp}" "https://raw.githubusercontent.com/Human1-12/proxy-panel-3xui/${script_ref}/x-ui.sh"
+    if [[ $? -ne 0 ]]; then
+        rm -f "${xui_script_temp}"
+        echo -e "${red}Failed to download x-ui.sh${plain}"
+        exit 1
+    fi
+    if [[ ! -s "${xui_script_temp}" ]]; then
+        rm -f "${xui_script_temp}"
+        echo -e "${red}Downloaded x-ui.sh is empty${plain}"
         exit 1
     fi
 
     # Stop x-ui service and remove old resources
+    local custom_bin_backup=""
     if [[ -e ${xui_folder}/ ]]; then
         if [[ $release == "alpine" ]]; then
             rc-service x-ui stop
@@ -1565,6 +1570,32 @@ install_x-ui() {
         # an inbound port with an outdated secret, silently breaking new clients.
         # The freshly installed panel respawns a clean mtg per inbound on start.
         pkill -f 'mtg-linux-[^ ]* run ' > /dev/null 2>&1 || true
+        pkill -f 'tuic-server.*-c .*bin/tuic/tuic_[0-9]+\.json' > /dev/null 2>&1 || true
+
+        # bin/ is about to be wiped wholesale by the tar extraction below. The
+        # release only ships known assets (xray/mtg binaries, the bundled
+        # geoip*/geosite*.dat sets) -- anything else in bin/ was placed there
+        # by the admin (e.g. a hand-added custom geoip/geosite file referenced
+        # from a routing rule via "ext:<file>:<code>") and would otherwise be
+        # silently deleted on every update, breaking Xray at next start with
+        # "failed to open <file>: no such file or directory" for any routing
+        # rule that references it. Moved aside rather than copied: a rename
+        # on the same filesystem is atomic (no truncated file if disk space
+        # runs out mid-copy, unlike `cp`) and keeps the snapshot under
+        # /usr/local rather than a separate, possibly small/tmpfs $TMPDIR.
+        if [[ -d "${xui_folder}/bin" ]]; then
+            custom_bin_backup="${xui_folder%/x-ui}/x-ui-bin-backup.$$"
+            rm -rf "${custom_bin_backup}"
+            if ! mv "${xui_folder}/bin" "${custom_bin_backup}"; then
+                custom_bin_backup=""
+                echo -e "${yellow}Could not back up bin/ -- custom files there will not be preserved across this update${plain}"
+            fi
+        fi
+        # Sole cleanup path for the backup from here on -- covers both the
+        # two `exit 1`s below (extraction/binary-missing failures) and an
+        # interrupted update (Ctrl-C, signal) before the restore runs.
+        # Cleared once the restore below finishes normally.
+        trap '[[ -n "${custom_bin_backup}" ]] && rm -rf "${custom_bin_backup}"' EXIT INT TERM
         rm ${xui_folder}/ -rf
     fi
 
@@ -1572,6 +1603,7 @@ install_x-ui() {
     tar zxvf x-ui-linux-$(arch).tar.gz
     if [[ $? -ne 0 ]]; then
         rm x-ui-linux-$(arch).tar.gz -f
+        rm -f "${xui_script_temp}"
         echo -e "${red}Failed to extract the x-ui release archive -- the previous installation has already been removed, so the panel will not start until this is fixed; try running the installer again${plain}"
         exit 1
     fi
@@ -1579,6 +1611,7 @@ install_x-ui() {
 
     cd x-ui
     if [[ $? -ne 0 || ! -s x-ui ]]; then
+        rm -f "${xui_script_temp}"
         echo -e "${red}Extracted x-ui archive is missing the x-ui binary -- the previous installation has already been removed, so the panel will not start until this is fixed; try running the installer again${plain}"
         exit 1
     fi
@@ -1603,21 +1636,48 @@ install_x-ui() {
         chmod +x bin/mtg-linux-$(arch)
     fi
 
-    # Install the x-ui management CLI from the extracted, integrity-verified
-    # tarball instead of a second unverified fetch of the moving main branch.
-    # Fall back to a tag-pinned download only if the tarball lacks x-ui.sh.
-    if [[ -s x-ui.sh ]]; then
-        cp -f x-ui.sh /usr/bin/x-ui
-    else
-        xui_script_temp="/usr/bin/x-ui-temp.$$"
-        rm -f "${xui_script_temp}"
-        curl -fLRo "${xui_script_temp}" "https://raw.githubusercontent.com/Human1-12/proxy-panel-3xui/${tag_version}/x-ui.sh"
-        if [[ $? -ne 0 || ! -s "${xui_script_temp}" ]]; then
-            rm -f "${xui_script_temp}"
-            echo -e "${red}Failed to download x-ui.sh${plain}"
-            exit 1
+    # Restore anything from the old bin/ that the fresh release doesn't ship
+    # (custom geoip/geosite files, or anything else an admin hand-placed
+    # there) -- never overwrites a same-named file the new release provides,
+    # so bundled assets (geoip.dat, geoip_RU.dat, ...) still get the fresh
+    # per-release copy. Runs after the arch-rename above so xray-linux-arm32/
+    # mtg-linux-arm already exist under their final names there and aren't
+    # mistaken for custom files needing a restore. Skips paths the panel
+    # itself regenerates at runtime (config.json, mtproto/*.toml -- see
+    # internal/xray/process.go, internal/mtproto/manager.go): those aren't
+    # admin-placed, and restoring a stale one only resurrects dead state (an
+    # orphaned mtg config for a since-deleted inbound) or the wrong
+    # directory permissions.
+    if [[ -n "${custom_bin_backup}" ]]; then
+        local restored_custom_bin=()
+        while IFS= read -r -d '' f; do
+            local rel="${f#"${custom_bin_backup}"/}"
+            case "${rel}" in
+                config.json | mtproto | mtproto/* | tuic | tuic/* | tuic-server | tuic-server-*) continue ;;
+            esac
+            if [[ ! -e "bin/${rel}" ]]; then
+                mkdir -p "bin/$(dirname "${rel}")"
+                cp -a "${f}" "bin/${rel}"
+                restored_custom_bin+=("${rel}")
+            fi
+        done < <(find "${custom_bin_backup}" \( -type f -o -type l \) -print0)
+        rm -rf "${custom_bin_backup}"
+        custom_bin_backup=""
+        if [[ ${#restored_custom_bin[@]} -gt 0 ]]; then
+            echo -e "${green}Restored custom file(s) in bin/ not shipped by this release: ${restored_custom_bin[*]}${plain}"
         fi
-        mv -f "${xui_script_temp}" /usr/bin/x-ui
+    fi
+    trap - EXIT INT TERM
+
+    rm -f bin/tuic-server bin/tuic-server-* > /dev/null 2>&1 || true
+    rm -rf bin/tuic > /dev/null 2>&1 || true
+
+    # Update x-ui cli and se set permission
+    mv -f "${xui_script_temp}" /usr/bin/x-ui
+    if [[ $? -ne 0 ]]; then
+        rm -f "${xui_script_temp}"
+        echo -e "${red}Failed to install x-ui.sh${plain}"
+        exit 1
     fi
     chmod +x /usr/bin/x-ui
     mkdir -p /var/log/x-ui
@@ -1640,7 +1700,7 @@ install_x-ui() {
     if [[ $release == "alpine" ]]; then
         xui_rc_temp="/etc/init.d/x-ui.tmp.$$"
         rm -f "${xui_rc_temp}"
-        curl -fLRo "${xui_rc_temp}" https://raw.githubusercontent.com/Human1-12/proxy-panel-3xui/${tag_version}/x-ui.rc
+        curl -fLRo "${xui_rc_temp}" "https://raw.githubusercontent.com/Human1-12/proxy-panel-3xui/${script_ref}/x-ui.rc"
         if [[ $? -ne 0 ]]; then
             rm -f "${xui_rc_temp}"
             echo -e "${red}Failed to download x-ui.rc${plain}"
@@ -1705,18 +1765,18 @@ install_x-ui() {
             echo -e "${yellow}Service files not found in tar.gz, downloading from GitHub...${plain}"
             case "${release}" in
                 ubuntu | debian | armbian)
-                    service_unit_url="https://raw.githubusercontent.com/Human1-12/proxy-panel-3xui/${tag_version}/x-ui.service.debian"
+                    service_unit_url="https://raw.githubusercontent.com/Human1-12/proxy-panel-3xui/${script_ref}/x-ui.service.debian"
                     ;;
                 arch | manjaro | parch)
-                    service_unit_url="https://raw.githubusercontent.com/Human1-12/proxy-panel-3xui/${tag_version}/x-ui.service.arch"
+                    service_unit_url="https://raw.githubusercontent.com/Human1-12/proxy-panel-3xui/${script_ref}/x-ui.service.arch"
                     ;;
                 *)
-                    service_unit_url="https://raw.githubusercontent.com/Human1-12/proxy-panel-3xui/${tag_version}/x-ui.service.rhel"
+                    service_unit_url="https://raw.githubusercontent.com/Human1-12/proxy-panel-3xui/${script_ref}/x-ui.service.rhel"
                     ;;
             esac
 
             if ! _install_xui_service_unit "$service_unit_url" "true"; then
-                echo -e "${red}Failed to install x-ui.service from GitHub${plain}"
+                echo -e "${red}Failed to install x-ui.service from GitHub (${script_ref}) -- the release tarball did not ship one either${plain}"
                 exit 1
             fi
             service_installed=true
@@ -1763,14 +1823,4 @@ install_x-ui() {
 
 echo -e "${green}Running...${plain}"
 install_base
-# install_base is best-effort; confirm the tools the rest of the script hard-
-# depends on actually landed, so a package-manager/network failure surfaces here
-# with an accurate message instead of later masquerading as "cannot reach GitHub".
-for _need in curl tar; do
-    if ! command -v "$_need" > /dev/null 2>&1; then
-        echo -e "${red}Required command '${_need}' is missing and could not be installed.${plain}"
-        echo -e "${red}Fix your package manager / network, then re-run the installer.${plain}"
-        exit 1
-    fi
-done
 install_x-ui $1

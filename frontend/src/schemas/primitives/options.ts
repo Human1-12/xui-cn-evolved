@@ -30,8 +30,6 @@ export const USERS_SECURITY = Object.freeze({
   AES_128_GCM: 'aes-128-gcm',
   CHACHA20_POLY1305: 'chacha20-poly1305',
   AUTO: 'auto',
-  NONE: 'none',
-  ZERO: 'zero',
 });
 
 export const MODE_OPTION = Object.freeze({
@@ -40,14 +38,6 @@ export const MODE_OPTION = Object.freeze({
   STREAM_UP: 'stream-up',
   STREAM_ONE: 'stream-one',
 });
-
-export const WireguardDomainStrategy = Object.freeze([
-  'ForceIP',
-  'ForceIPv4',
-  'ForceIPv4v6',
-  'ForceIPv6',
-  'ForceIPv6v4',
-] as const);
 
 export const Address_Port_Strategy = Object.freeze({
   NONE: 'none',
