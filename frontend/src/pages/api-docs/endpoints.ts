@@ -323,6 +323,13 @@ export const sections: readonly Section[] = [
       },
       {
         method: 'POST',
+        path: '/panel/api/inbounds/oneclick/reality',
+        summary:
+          'One-click batch creation: build 1-100 certificate-free inbounds in one call, each with its own UUID/keys/subId. protocol selects the preset: "reality" (VLESS + TCP + REALITY + Vision, default), "ss2022" (Shadowsocks 2022-blake3-aes-256-gcm), "vmess" (VMess + TCP) or "vlessTcp" (VLESS + TCP, no TLS). Ports are allocated upward from portStart, skipping ports already in use, and opened in ufw/firewalld when one is active. An empty body creates 10 REALITY nodes from port 20000.',
+        body: '{\n  "count": 10,\n  "portStart": 20000,\n  "protocol": "reality",\n  "remarkPrefix": "",\n  "dest": "www.microsoft.com:443",\n  "serverNames": ["www.microsoft.com"]\n}',
+      },
+      {
+        method: 'POST',
         path: '/panel/api/inbounds/update/:id',
         summary:
           'Replace an inbound’s configuration. Body shape mirrors /add, but the inbound keeps its stored client list and enable flag: settings.clients and enable in the body are ignored. Manage clients through the /panel/api/clients endpoints and toggle the inbound with /setEnable.',

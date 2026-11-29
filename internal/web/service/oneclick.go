@@ -14,17 +14,8 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/util/random"
 )
 
-// OneClickRealityRequest carries the parameters for one-click batch generation
-// of inbounds. All fields are optional; empty values fall back to sensible
-// defaults (10 nodes starting at port 20000).
-//
-// Protocol selects the preset:
-//   - "reality" (default): VLESS + TCP + REALITY + Vision (uses Dest/ServerNames)
-//   - "ss2022":            Shadowsocks 2022-blake3-aes-256-gcm (Dest/ServerNames ignored)
-//   - "vmess":             VMess + TCP, no TLS (Dest/ServerNames ignored)
-//   - "vlessTcp":          VLESS + TCP, security "none", no REALITY (Dest/ServerNames ignored)
-//
-// All presets are certificate-free — they run on a bare VPS IP with no domain.
+// OneClickRealityRequest: every field is optional. Protocol is one of reality (default),
+// ss2022, vmess, vlessTcp; all presets are certificate-free so they run on a bare VPS IP.
 type OneClickRealityRequest struct {
 	Count        int      `json:"count"`
 	PortStart    int      `json:"portStart"`
@@ -50,8 +41,7 @@ type OneClickResult struct {
 	Failed    int                      `json:"failed"`
 	Inbounds  []OneClickCreatedInbound `json:"inbounds"`
 	Errors    []string                 `json:"errors,omitempty"`
-	// Firewall summarizes the best-effort host-firewall port opening for the
-	// created nodes (empty when nothing was created).
+	// Firewall summarizes the best-effort host-firewall port opening; empty when nothing was created.
 	Firewall string `json:"firewall,omitempty"`
 }
 
@@ -60,9 +50,7 @@ type OneClickResult struct {
 func oneClickRandHex(nBytes int) string {
 	b := make([]byte, nBytes)
 	if _, err := rand.Read(b); err != nil {
-		// crypto/rand should never fail; degrade to uuid-derived values. A
-		// de-hyphenated uuid is only 32 chars, so concatenate until we have
-		// enough — slicing a single one panics for nBytes > 16.
+		// A de-hyphenated uuid is only 32 chars; concatenate so nBytes > 16 cannot panic.
 		var sb strings.Builder
 		for sb.Len() < nBytes*2 {
 			sb.WriteString(strings.ReplaceAll(uuid.New().String(), "-", ""))
@@ -120,11 +108,8 @@ func realityInboundParts(req OneClickRealityRequest, email, subId, priv, pub str
 	return settings, stream, oneClickSniffing()
 }
 
-// ss2022InboundParts builds the settings / streamSettings / sniffing maps for a
-// Shadowsocks 2022-blake3-aes-256-gcm node. That method needs a 32-byte PSK, so
-// both the server key and each client key are 32 random bytes, base64-encoded —
-// matching what the panel produces for a hand-created SS-2022 inbound (and what
-// AddInbound's normalizeShadowsocksClientKeys validates).
+// ss2022InboundParts: 2022-blake3-aes-256-gcm needs 32-byte base64 PSKs for server and
+// client, which is what AddInbound's normalizeShadowsocksClientKeys validates.
 func ss2022InboundParts(email, subId string) (map[string]any, map[string]any, map[string]any) {
 	const ssKeyBytes = 32 // 2022-blake3-aes-256-gcm
 	settings := map[string]any{
@@ -153,11 +138,8 @@ func ss2022InboundParts(email, subId string) (map[string]any, map[string]any, ma
 	return settings, stream, oneClickSniffing()
 }
 
-// vmessTcpInboundParts builds the settings / streamSettings / sniffing maps for a
-// VMess + TCP node with no TLS (certificate-free). Only a client UUID is needed —
-// no keygen. Deliberately omits alterId (the panel uses VMessAEAD; alterId would
-// be legacy). The client's security:"auto" is stripped before xray sees it, by
-// design — same as a hand-created VMess inbound.
+// vmessTcpInboundParts omits alterId on purpose: the panel speaks VMessAEAD only, and
+// security:"auto" is stripped before xray sees it, as for a hand-made VMess inbound.
 func vmessTcpInboundParts(email, subId string) (map[string]any, map[string]any, map[string]any) {
 	settings := map[string]any{
 		"clients": []map[string]any{{
@@ -182,11 +164,8 @@ func vmessTcpInboundParts(email, subId string) (map[string]any, map[string]any, 
 	return settings, stream, oneClickSniffing()
 }
 
-// vlessTcpInboundParts builds the settings / streamSettings / sniffing maps for
-// the simplest VLESS + TCP node: security "none", no REALITY, no TLS. flow MUST
-// stay empty — xtls-rprx-vision needs a TLS/REALITY transport and xray refuses to
-// start with a vision flow under security:"none". encryption is omitted (it gets
-// stripped before xray sees it anyway), matching the reality builder.
+// vlessTcpInboundParts keeps flow empty: xray refuses to start a vision flow under
+// security "none", since xtls-rprx-vision needs a TLS or REALITY transport.
 func vlessTcpInboundParts(email, subId string) (map[string]any, map[string]any, map[string]any) {
 	settings := map[string]any{
 		"clients": []map[string]any{{
@@ -211,14 +190,8 @@ func vlessTcpInboundParts(email, subId string) (map[string]any, map[string]any, 
 	return settings, stream, oneClickSniffing()
 }
 
-// BatchCreateRealityVision generates req.Count inbounds in one call, one per
-// node, each with its own freshly generated keys / UUID / subId. Ports are
-// allocated deterministically from a pre-loaded set of used ports. Inbounds are
-// persisted through the normal AddInbound path so they are identical to manually
-// created ones. Returns the per-inbound result and whether xray needs a restart.
-//
-// Despite the historical name, req.Protocol selects the preset (see
-// OneClickRealityRequest); "reality" is the default.
+// BatchCreateRealityVision creates req.Count inbounds through the normal AddInbound path;
+// despite the historical name, req.Protocol picks the preset (reality by default).
 func (s *InboundService) BatchCreateRealityVision(userId int, req OneClickRealityRequest) (*OneClickResult, bool, error) {
 	if req.Count <= 0 {
 		req.Count = 10
@@ -230,11 +203,8 @@ func (s *InboundService) BatchCreateRealityVision(userId int, req OneClickRealit
 		req.PortStart = 20000
 	}
 	req.Protocol = strings.ToLower(strings.TrimSpace(req.Protocol))
-	// Known one-click presets → default remark prefix. Adding a preset means one
-	// entry here + one case in the switch below (+ its builder). Unknown or empty
-	// protocols fall back to reality via this whitelist, never silently accepted.
-	// NOTE: keys are lowercase because req.Protocol is lowercased above, so the
-	// frontend value "vlessTcp" arrives here as "vlesstcp".
+	// Keys are lowercase because req.Protocol was lowercased above ("vlessTcp" arrives as
+	// "vlesstcp"); anything not listed falls back to reality.
 	oneClickDefaultPrefix := map[string]string{
 		"reality":  "reality",
 		"ss2022":   "ss",
@@ -267,14 +237,8 @@ func (s *InboundService) BatchCreateRealityVision(userId int, req OneClickRealit
 	result := &OneClickResult{Requested: req.Count}
 	anyRestart := false
 
-	// Pre-load every port already taken (existing inbounds + the internal Xray
-	// API port) so free ports can be handed out deterministically, instead of
-	// probing AddInbound and pattern-matching on its error text.
-	//
-	// This read must not fail silently: an empty usedPorts set would hand out
-	// ports that are already in use, so every AddInbound would fail and the
-	// caller would see a pile of port conflicts instead of the actual database
-	// error. Fail the batch up front with the real cause.
+	// Failing here beats an empty usedPorts set, which would turn one DB error into a
+	// pile of misleading port conflicts from every AddInbound.
 	usedPorts := make(map[int]bool)
 	var existingPorts []int
 	if err := database.GetDB().Model(model.Inbound{}).Pluck("port", &existingPorts).Error; err != nil {
@@ -319,9 +283,8 @@ func (s *InboundService) BatchCreateRealityVision(userId int, req OneClickRealit
 			proto = model.VLESS
 			kpAny, err := server.GetNewX25519Cert()
 			if err != nil {
-				// GetNewX25519Cert shells out to the xray binary; if the very first
-				// call fails (e.g. xray missing) every node would fail identically,
-				// so fail the whole batch fast with a clear, actionable message.
+				// Keygen shells out to xray: a first-node failure (binary missing) would repeat
+				// for every node, so fail the batch with one actionable message.
 				if i == 0 {
 					return nil, false, fmt.Errorf("reality keygen failed (is the xray binary present?): %w", err)
 				}
@@ -387,10 +350,8 @@ func (s *InboundService) BatchCreateRealityVision(userId int, req OneClickRealit
 		})
 	}
 
-	// Best-effort: open the freshly created ports in the host firewall so a new
-	// node is reachable out of the box (the whole point of one-click). Never
-	// fatal — a firewall failure is reported in result.Firewall, not raised.
-	// ss2022 accepts UDP as well as TCP, so open both for it.
+	// Never fatal: a firewall failure is reported in result.Firewall. ss2022 also
+	// serves UDP, so it gets both protocols opened.
 	if result.Created > 0 {
 		openedPorts := make([]int, 0, len(result.Inbounds))
 		for _, ib := range result.Inbounds {

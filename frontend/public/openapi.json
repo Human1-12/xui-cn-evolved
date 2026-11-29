@@ -5598,6 +5598,56 @@
         }
       }
     },
+    "/panel/api/inbounds/oneclick/reality": {
+      "post": {
+        "tags": [
+          "Inbounds"
+        ],
+        "summary": "One-click batch creation: build 1-100 certificate-free inbounds in one call, each with its own UUID/keys/subId. protocol selects the preset: \"reality\" (VLESS + TCP + REALITY + Vision, default), \"ss2022\" (Shadowsocks 2022-blake3-aes-256-gcm), \"vmess\" (VMess + TCP) or \"vlessTcp\" (VLESS + TCP, no TLS). Ports are allocated upward from portStart, skipping ports already in use, and opened in ufw/firewalld when one is active. An empty body creates 10 REALITY nodes from port 20000.",
+        "operationId": "post_panel_api_inbounds_oneclick_reality",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "count": 10,
+                "portStart": 20000,
+                "protocol": "reality",
+                "remarkPrefix": "",
+                "dest": "www.microsoft.com:443",
+                "serverNames": [
+                  "www.microsoft.com"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/api/inbounds/update/{id}": {
       "post": {
         "tags": [
