@@ -70,6 +70,7 @@ var nodeEligibleProtocols = map[model.Protocol]bool{
 	model.MTProto:     true,
 	model.AmneziaWG:   true,
 	model.TUIC:        true,
+	model.Tunnel:      true,
 }
 
 // nodeProtocolFirstRelease is the panel release that introduced each protocol

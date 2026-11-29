@@ -714,7 +714,30 @@
         "peerNumberConfig": "Peer {n} 配置"
       },
       "sniffingDestOverride": "目标覆盖",
-      "advancedTitle": "高级设置"
+      "advancedTitle": "高级设置",
+      "relay": {
+        "menu": "一键中转",
+        "title": "一键中转：{remark}",
+        "desc": "在另一台机器上建一个端口转发入站，把流量原样转到这个入站。加密是端到端的，客户端密钥不变，分享链接里会多一条“经中转”线路。",
+        "relayMachine": "中转机",
+        "noMachine": "没有其他可用机器，请先添加节点。",
+        "relayAddress": "中转地址（客户端连接的地址）",
+        "landingAddress": "落地地址（中转机转发到的地址）",
+        "addressFromNode": "留空则使用节点地址。",
+        "relayPort": "中转端口",
+        "relayPortAuto": "留空则从 30001 起自动选第一个空闲端口。",
+        "relayRemark": "中转线路名称",
+        "defaultRemark": "经中转",
+        "directRemark": "直连",
+        "keepDirect": "在分享链接里保留直连线路",
+        "ipLimitWarning": "经中转的用户在这个入站看来都来自中转机的 IP，所以按客户端的 IP 数和设备数限制对他们无效。",
+        "create": "创建中转",
+        "created": "中转已创建",
+        "route": "中转已就绪：{relay} → {landing}",
+        "firewallLocal": "防火墙：{result}",
+        "firewallNode": "请在中转节点的防火墙里放行端口 {port}（TCP 和 UDP）。",
+        "securityGroup": "如果中转机是云服务器，还要在服务商的安全组里放行端口 {port}（TCP 和 UDP）。"
+      }
     },
     "clients": {
       "tabBasics": "基本",

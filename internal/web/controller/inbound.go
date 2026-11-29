@@ -92,6 +92,7 @@ func (a *InboundController) initRouter(g *gin.RouterGroup) {
 
 	// One-click config: batch-generate N VLESS+TCP+REALITY+Vision inbounds.
 	g.POST("/oneclick/reality", a.oneClickReality)
+	g.POST("/relay/portforward", a.portForwardRelay)
 }
 
 // getInbounds retrieves the list of inbounds for the logged-in user.

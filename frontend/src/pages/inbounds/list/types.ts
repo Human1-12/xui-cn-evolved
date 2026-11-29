@@ -62,7 +62,8 @@ export type RowAction =
   | 'delete'
   | 'resetTraffic'
   | 'delAllClients'
-  | 'clone';
+  | 'clone'
+  | 'relay';
 
 export type GeneralAction = 'import' | 'export' | 'subs' | 'resetInbounds';
 

@@ -39,3 +39,29 @@ func (a *InboundController) oneClickReality(c *gin.Context) {
 	a.broadcastInboundsUpdate(user.Id)
 	notifyClientsChanged()
 }
+
+// portForwardRelay is the one-click relay wizard: a tunnel inbound on the relay
+// machine plus a "via relay" host on the landing inbound.
+func (a *InboundController) portForwardRelay(c *gin.Context) {
+	var req service.PortForwardRelayRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	user := session.GetLoginUser(c)
+	if user == nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), errors.New("no login user"))
+		return
+	}
+	result, needRestart, err := a.inboundService.CreatePortForwardRelay(user.Id, req)
+	if needRestart {
+		a.xrayService.SetToNeedRestart()
+	}
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	jsonObj(c, result, nil)
+	a.broadcastInboundsUpdate(user.Id)
+	notifyClientsChanged()
+}

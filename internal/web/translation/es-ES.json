@@ -714,7 +714,30 @@
         "peerNumberConfig": "Config Peer {n}"
       },
       "sniffingDestOverride": "Anulación de destino",
-      "advancedTitle": "Configuración avanzada"
+      "advancedTitle": "Configuración avanzada",
+      "relay": {
+        "menu": "Relé en un clic",
+        "title": "Relé en un clic: {remark}",
+        "desc": "Crea en otra máquina una entrada de reenvío de puertos que pasa el tráfico directamente a esta entrada. El cifrado es de extremo a extremo, así que los clientes conservan sus claves y sus enlaces ganan una línea a través del relé.",
+        "relayMachine": "Máquina relé",
+        "noMachine": "No hay otra máquina disponible. Añade primero un nodo.",
+        "relayAddress": "Dirección del relé (a la que se conectan los clientes)",
+        "landingAddress": "Dirección de destino (a la que reenvía el relé)",
+        "addressFromNode": "Déjalo vacío para usar la dirección del nodo.",
+        "relayPort": "Puerto del relé",
+        "relayPortAuto": "Déjalo vacío para usar el primer puerto libre desde 30001.",
+        "relayRemark": "Nombre de la línea por relé",
+        "defaultRemark": "por relé",
+        "directRemark": "directo",
+        "keepDirect": "Mantener la línea directa en los enlaces",
+        "ipLimitWarning": "Todos los usuarios del relé llegan a esta entrada desde la IP del relé, así que los límites de IP y dispositivos por cliente no pueden distinguirlos.",
+        "create": "Crear relé",
+        "created": "Relé creado",
+        "route": "Relé listo: {relay} → {landing}",
+        "firewallLocal": "Cortafuegos: {result}",
+        "firewallNode": "Abre el puerto {port} (TCP y UDP) en el cortafuegos del nodo relé.",
+        "securityGroup": "Si el relé es un servidor en la nube, abre también el puerto {port} (TCP y UDP) en el grupo de seguridad del proveedor."
+      }
     },
     "clients": {
       "tabBasics": "Básico",

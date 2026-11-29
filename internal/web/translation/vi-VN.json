@@ -714,7 +714,30 @@
         "peerNumberConfig": "Cấu hình Peer {n}"
       },
       "sniffingDestOverride": "Ghi đè đích",
-      "advancedTitle": "Cài đặt nâng cao"
+      "advancedTitle": "Cài đặt nâng cao",
+      "relay": {
+        "menu": "Trung chuyển một chạm",
+        "title": "Trung chuyển một chạm: {remark}",
+        "desc": "Tạo trên máy khác một inbound chuyển tiếp cổng, đưa lưu lượng thẳng tới inbound này. Mã hóa vẫn đầu cuối nên khách hàng giữ nguyên khóa, và liên kết chia sẻ có thêm một tuyến qua trung chuyển.",
+        "relayMachine": "Máy trung chuyển",
+        "noMachine": "Không có máy nào khác. Hãy thêm node trước.",
+        "relayAddress": "Địa chỉ trung chuyển (khách hàng kết nối tới)",
+        "landingAddress": "Địa chỉ đích (trung chuyển chuyển tiếp tới)",
+        "addressFromNode": "Để trống để dùng địa chỉ của node.",
+        "relayPort": "Cổng trung chuyển",
+        "relayPortAuto": "Để trống để dùng cổng trống đầu tiên từ 30001.",
+        "relayRemark": "Tên tuyến trung chuyển",
+        "defaultRemark": "qua trung chuyển",
+        "directRemark": "trực tiếp",
+        "keepDirect": "Giữ tuyến trực tiếp trong liên kết",
+        "ipLimitWarning": "Mọi người dùng qua trung chuyển đều tới inbound này từ IP của máy trung chuyển, nên giới hạn IP và thiết bị theo khách hàng không phân biệt được họ.",
+        "create": "Tạo trung chuyển",
+        "created": "Đã tạo trung chuyển",
+        "route": "Trung chuyển sẵn sàng: {relay} → {landing}",
+        "firewallLocal": "Tường lửa: {result}",
+        "firewallNode": "Mở cổng {port} (TCP và UDP) trên tường lửa của node trung chuyển.",
+        "securityGroup": "Nếu máy trung chuyển là máy chủ đám mây, hãy mở thêm cổng {port} (TCP và UDP) trong nhóm bảo mật của nhà cung cấp."
+      }
     },
     "clients": {
       "tabBasics": "Cơ bản",

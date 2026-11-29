@@ -714,7 +714,30 @@
         "peerNumberConfig": "Peer {n} 設定"
       },
       "sniffingDestOverride": "宛先のオーバーライド",
-      "advancedTitle": "詳細設定"
+      "advancedTitle": "詳細設定",
+      "relay": {
+        "menu": "ワンクリック中継",
+        "title": "ワンクリック中継：{remark}",
+        "desc": "別のマシンにポート転送のインバウンドを作成し、トラフィックをそのままこのインバウンドへ渡します。暗号化はエンドツーエンドなのでクライアントの鍵は変わらず、共有リンクに中継経由の回線が追加されます。",
+        "relayMachine": "中継マシン",
+        "noMachine": "他に使えるマシンがありません。先にノードを追加してください。",
+        "relayAddress": "中継アドレス（クライアントの接続先）",
+        "landingAddress": "転送先アドレス（中継が転送する先）",
+        "addressFromNode": "空欄ならノードのアドレスを使います。",
+        "relayPort": "中継ポート",
+        "relayPortAuto": "空欄なら 30001 から最初の空きポートを使います。",
+        "relayRemark": "中継回線の名前",
+        "defaultRemark": "中継経由",
+        "directRemark": "直接",
+        "keepDirect": "共有リンクに直接回線を残す",
+        "ipLimitWarning": "中継経由のユーザーは全員中継の IP からこのインバウンドに届くため、クライアントごとの IP 数・デバイス数制限では区別できません。",
+        "create": "中継を作成",
+        "created": "中継を作成しました",
+        "route": "中継の準備完了：{relay} → {landing}",
+        "firewallLocal": "ファイアウォール：{result}",
+        "firewallNode": "中継ノードのファイアウォールでポート {port}（TCP と UDP）を開放してください。",
+        "securityGroup": "中継がクラウドサーバーなら、プロバイダーのセキュリティグループでもポート {port}（TCP と UDP）を開放してください。"
+      }
     },
     "clients": {
       "tabBasics": "基本",

@@ -1035,6 +1035,26 @@ export const EXAMPLES: Record<string, unknown> = {
     "tag": "inbound-51820",
     "up": 1048576
   },
+  "PortForwardRelayRequest": {
+    "directRemark": "direct",
+    "dropDirect": false,
+    "landingAddress": "landing.example.com",
+    "landingInboundId": 3,
+    "relayAddress": "relay.example.com",
+    "relayNodeId": 2,
+    "relayPort": 30001,
+    "relayRemark": "via relay"
+  },
+  "PortForwardRelayResult": {
+    "firewall": "opened 2 port rule(s) via ufw",
+    "firewallOnNode": false,
+    "hostGroupId": "k3j9x0a1b2c3d4e5",
+    "landingAddress": "landing.example.com",
+    "landingPort": 443,
+    "relayAddress": "relay.example.com",
+    "relayInboundId": 12,
+    "relayPort": 30001
+  },
   "ProbeResultUI": {
     "cpuPct": 12.5,
     "error": "",

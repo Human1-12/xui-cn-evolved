@@ -714,7 +714,30 @@
         "peerNumberConfig": "Peer {n} 設定"
       },
       "sniffingDestOverride": "目標覆寫",
-      "advancedTitle": "進階設定"
+      "advancedTitle": "進階設定",
+      "relay": {
+        "menu": "一鍵中轉",
+        "title": "一鍵中轉：{remark}",
+        "desc": "在另一台機器上建立一個連接埠轉發入站，把流量原樣轉到這個入站。加密是端到端的，用戶端金鑰不變，分享連結裡會多一條「經中轉」線路。",
+        "relayMachine": "中轉機",
+        "noMachine": "沒有其他可用機器，請先新增節點。",
+        "relayAddress": "中轉位址（用戶端連線的位址）",
+        "landingAddress": "落地位址（中轉機轉發到的位址）",
+        "addressFromNode": "留空則使用節點位址。",
+        "relayPort": "中轉連接埠",
+        "relayPortAuto": "留空則從 30001 起自動選第一個空閒連接埠。",
+        "relayRemark": "中轉線路名稱",
+        "defaultRemark": "經中轉",
+        "directRemark": "直連",
+        "keepDirect": "在分享連結裡保留直連線路",
+        "ipLimitWarning": "經中轉的用戶在這個入站看來都來自中轉機的 IP，所以依用戶端的 IP 數和裝置數限制對他們無效。",
+        "create": "建立中轉",
+        "created": "中轉已建立",
+        "route": "中轉已就緒：{relay} → {landing}",
+        "firewallLocal": "防火牆：{result}",
+        "firewallNode": "請在中轉節點的防火牆中放行連接埠 {port}（TCP 和 UDP）。",
+        "securityGroup": "如果中轉機是雲端伺服器，還要在服務商的安全群組中放行連接埠 {port}（TCP 和 UDP）。"
+      }
     },
     "clients": {
       "tabBasics": "基本",

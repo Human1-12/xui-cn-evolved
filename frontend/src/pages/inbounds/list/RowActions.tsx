@@ -8,12 +8,15 @@ import {
   ExportOutlined,
   RetweetOutlined,
   BlockOutlined,
+  NodeIndexOutlined,
   DeleteOutlined,
   InfoCircleOutlined,
   TagsOutlined,
   UsergroupAddOutlined,
   UsergroupDeleteOutlined,
 } from '@ant-design/icons';
+
+import { PORT_FORWARD_RELAY_PROTOCOLS } from '@/lib/xray/relay';
 
 import { isInboundMultiUser, showQrCodeMenu } from './helpers';
 import type { DBInboundRecord, RowAction } from './types';
@@ -73,6 +76,13 @@ export function buildRowActionsMenu({
     label: t('pages.inbounds.resetTraffic'),
   });
   items.push({ key: 'clone', icon: <BlockOutlined />, label: t('pages.inbounds.clone') });
+  if (PORT_FORWARD_RELAY_PROTOCOLS[record.protocol]) {
+    items.push({
+      key: 'relay',
+      icon: <NodeIndexOutlined />,
+      label: t('pages.inbounds.relay.menu'),
+    });
+  }
   if (isInboundMultiUser(record)) {
     items.push({
       key: 'attachExisting',

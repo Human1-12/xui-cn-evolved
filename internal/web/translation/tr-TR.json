@@ -714,7 +714,30 @@
         "peerNumberConfig": "Peer {n} Yapılandırması"
       },
       "sniffingDestOverride": "Hedef geçersiz kılma",
-      "advancedTitle": "Gelişmiş Ayarlar"
+      "advancedTitle": "Gelişmiş Ayarlar",
+      "relay": {
+        "menu": "Tek tıkla aktarıcı",
+        "title": "Tek tıkla aktarıcı: {remark}",
+        "desc": "Başka bir makinede trafiği doğrudan bu gelen bağlantıya aktaran bir port yönlendirme girişi oluşturur. Şifreleme uçtan uca olduğundan istemciler anahtarlarını korur ve paylaşım bağlantılarına aktarıcı üzerinden bir hat eklenir.",
+        "relayMachine": "Aktarıcı makine",
+        "noMachine": "Başka makine yok. Önce bir düğüm ekleyin.",
+        "relayAddress": "Aktarıcı adresi (istemcilerin bağlandığı)",
+        "landingAddress": "Hedef adres (aktarıcının yönlendirdiği)",
+        "addressFromNode": "Düğüm adresini kullanmak için boş bırakın.",
+        "relayPort": "Aktarıcı portu",
+        "relayPortAuto": "30001'den itibaren ilk boş portu kullanmak için boş bırakın.",
+        "relayRemark": "Aktarıcı hattının adı",
+        "defaultRemark": "aktarıcı üzerinden",
+        "directRemark": "doğrudan",
+        "keepDirect": "Bağlantılarda doğrudan hattı koru",
+        "ipLimitWarning": "Aktarıcı kullanıcılarının hepsi bu girişe aktarıcının IP'sinden ulaşır, bu yüzden istemci başına IP ve cihaz sınırları onları ayırt edemez.",
+        "create": "Aktarıcı oluştur",
+        "created": "Aktarıcı oluşturuldu",
+        "route": "Aktarıcı hazır: {relay} → {landing}",
+        "firewallLocal": "Güvenlik duvarı: {result}",
+        "firewallNode": "Aktarıcı düğümün güvenlik duvarında {port} portunu (TCP ve UDP) açın.",
+        "securityGroup": "Aktarıcı bir bulut sunucusuysa, sağlayıcının güvenlik grubunda da {port} portunu (TCP ve UDP) açın."
+      }
     },
     "clients": {
       "tabBasics": "Temel",

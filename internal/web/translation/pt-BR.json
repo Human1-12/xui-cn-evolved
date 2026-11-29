@@ -714,7 +714,30 @@
         "peerNumberConfig": "Config Peer {n}"
       },
       "sniffingDestOverride": "Substituição de destino",
-      "advancedTitle": "Configurações avançadas"
+      "advancedTitle": "Configurações avançadas",
+      "relay": {
+        "menu": "Relé em um clique",
+        "title": "Relé em um clique: {remark}",
+        "desc": "Cria em outra máquina uma entrada de encaminhamento de portas que passa o tráfego direto para esta entrada. A criptografia é de ponta a ponta, então os clientes mantêm suas chaves e seus links ganham uma linha via relé.",
+        "relayMachine": "Máquina relé",
+        "noMachine": "Nenhuma outra máquina disponível. Adicione um nó primeiro.",
+        "relayAddress": "Endereço do relé (onde os clientes se conectam)",
+        "landingAddress": "Endereço de destino (para onde o relé encaminha)",
+        "addressFromNode": "Deixe vazio para usar o endereço do nó.",
+        "relayPort": "Porta do relé",
+        "relayPortAuto": "Deixe vazio para usar a primeira porta livre a partir de 30001.",
+        "relayRemark": "Nome da linha via relé",
+        "defaultRemark": "via relé",
+        "directRemark": "direto",
+        "keepDirect": "Manter a linha direta nos links",
+        "ipLimitWarning": "Todos os usuários do relé chegam a esta entrada pelo IP do relé, então os limites de IP e dispositivos por cliente não conseguem diferenciá-los.",
+        "create": "Criar relé",
+        "created": "Relé criado",
+        "route": "Relé pronto: {relay} → {landing}",
+        "firewallLocal": "Firewall: {result}",
+        "firewallNode": "Abra a porta {port} (TCP e UDP) no firewall do nó relé.",
+        "securityGroup": "Se o relé for um servidor na nuvem, abra também a porta {port} (TCP e UDP) no grupo de segurança do provedor."
+      }
     },
     "clients": {
       "tabBasics": "Básico",

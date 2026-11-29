@@ -56,6 +56,7 @@ import { InboundList } from './list';
 import { LazyMount } from '@/components/utility';
 const InboundFormModal = lazy(() => import('./form/InboundFormModal'));
 const CloneInboundModal = lazy(() => import('./CloneInboundModal'));
+const RelayWizardModal = lazy(() => import('./RelayWizardModal'));
 const InboundInfoModal = lazy(() => import('./info/InboundInfoModal'));
 const QrCodeModal = lazy(() => import('./qr/QrCodeModal'));
 const AttachClientsModal = lazy(() => import('./clients/AttachClientsModal'));
@@ -77,7 +78,8 @@ type RowAction =
   | 'attachExisting'
   | 'detachClients'
   | 'addToGroup'
-  | 'clone';
+  | 'clone'
+  | 'relay';
 
 type GeneralAction = 'import' | 'export' | 'subs' | 'resetInbounds';
 
@@ -188,6 +190,7 @@ export default function InboundsPage() {
 
   const [cloneOpen, setCloneOpen] = useState(false);
   const [cloneSource, setCloneSource] = useState<DBInbound | null>(null);
+  const [relayLanding, setRelayLanding] = useState<DBInbound | null>(null);
 
   const [textOpen, setTextOpen] = useState(false);
   const [textTitle, setTextTitle] = useState('');
@@ -705,6 +708,9 @@ export default function InboundsPage() {
         case 'clone':
           confirmClone(target);
           break;
+        case 'relay':
+          setRelayLanding(target);
+          break;
         default:
           messageApi.info(`Action "${key}" — coming in a later 5f subphase`);
       }
@@ -993,6 +999,19 @@ export default function InboundsPage() {
             onClose={() => setGroupOpen(false)}
             onAdded={refresh}
             source={groupSource}
+          />
+        </LazyMount>
+        <LazyMount when={relayLanding !== null}>
+          <RelayWizardModal
+            open={relayLanding !== null}
+            landing={relayLanding}
+            landingHasHosts={hosts.some((h) => h.inboundId === relayLanding?.id)}
+            nodes={nodesList || []}
+            onClose={() => setRelayLanding(null)}
+            onCreated={async () => {
+              await refresh();
+              await refetchHosts();
+            }}
           />
         </LazyMount>
         <LazyMount when={cloneOpen}>

@@ -330,6 +330,16 @@ export const sections: readonly Section[] = [
       },
       {
         method: 'POST',
+        path: '/panel/api/inbounds/relay/portforward',
+        summary:
+          'One-click relay wizard (port forwarding). Creates a tunnel inbound on the relay machine (relayNodeId, or this panel when omitted) that forwards TCP+UDP to the landing inbound, and adds a "via relay" host to the landing so its share links gain a relayed line. Encryption stays end to end; the landing sees the relay IP, so per-client IP limits do not apply to relayed users.',
+        description:
+          'relayPort 0 picks the first free port from 30001 on the relay machine. relayAddress / landingAddress default to the node address; they are required when that side is this panel. If the landing had no hosts, a blank "direct" host is added first so its direct link survives, unless dropDirect is true. A local relay port is opened in ufw/firewalld when one is active; a node relay reports firewallOnNode=true and its firewall must be opened on that node.',
+        body: '{\n  "landingInboundId": 3,\n  "relayNodeId": 2,\n  "relayPort": 0,\n  "relayAddress": "",\n  "landingAddress": "landing.example.com",\n  "relayRemark": "via relay",\n  "directRemark": "direct",\n  "dropDirect": false\n}',
+        responseSchema: 'PortForwardRelayResult',
+      },
+      {
+        method: 'POST',
         path: '/panel/api/inbounds/update/:id',
         summary:
           'Replace an inbound’s configuration. Body shape mirrors /add, but the inbound keeps its stored client list and enable flag: settings.clients and enable in the body are ignored. Manage clients through the /panel/api/clients endpoints and toggle the inbound with /setEnable.',

@@ -714,7 +714,30 @@
         "peerNumberConfig": "Konfig Peer {n}"
       },
       "sniffingDestOverride": "Penggantian tujuan",
-      "advancedTitle": "Pengaturan Lanjutan"
+      "advancedTitle": "Pengaturan Lanjutan",
+      "relay": {
+        "menu": "Relay sekali klik",
+        "title": "Relay sekali klik: {remark}",
+        "desc": "Membuat inbound penerusan port di mesin lain yang meneruskan lalu lintas langsung ke inbound ini. Enkripsi tetap ujung ke ujung, jadi klien tetap memakai kuncinya dan tautan mereka mendapat jalur lewat relay.",
+        "relayMachine": "Mesin relay",
+        "noMachine": "Tidak ada mesin lain. Tambahkan node terlebih dahulu.",
+        "relayAddress": "Alamat relay (yang dihubungi klien)",
+        "landingAddress": "Alamat tujuan (tempat relay meneruskan)",
+        "addressFromNode": "Kosongkan untuk memakai alamat node.",
+        "relayPort": "Port relay",
+        "relayPortAuto": "Kosongkan untuk memakai port kosong pertama mulai 30001.",
+        "relayRemark": "Nama jalur relay",
+        "defaultRemark": "lewat relay",
+        "directRemark": "langsung",
+        "keepDirect": "Pertahankan jalur langsung di tautan",
+        "ipLimitWarning": "Semua pengguna relay mencapai inbound ini dari IP relay, jadi batas IP dan perangkat per klien tidak bisa membedakan mereka.",
+        "create": "Buat relay",
+        "created": "Relay dibuat",
+        "route": "Relay siap: {relay} → {landing}",
+        "firewallLocal": "Firewall: {result}",
+        "firewallNode": "Buka port {port} (TCP dan UDP) di firewall node relay.",
+        "securityGroup": "Jika relay adalah server cloud, buka juga port {port} (TCP dan UDP) di security group penyedia."
+      }
     },
     "clients": {
       "tabBasics": "Dasar",

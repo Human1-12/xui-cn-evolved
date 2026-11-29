@@ -1013,6 +1013,30 @@ export const PeerActivitySchema = z.object({
 });
 export type PeerActivity = z.infer<typeof PeerActivitySchema>;
 
+export const PortForwardRelayRequestSchema = z.object({
+  directRemark: z.string(),
+  dropDirect: z.boolean(),
+  landingAddress: z.string(),
+  landingInboundId: z.number().int(),
+  relayAddress: z.string(),
+  relayNodeId: z.number().int().nullable().optional(),
+  relayPort: z.number().int().min(0).max(65535),
+  relayRemark: z.string(),
+});
+export type PortForwardRelayRequest = z.infer<typeof PortForwardRelayRequestSchema>;
+
+export const PortForwardRelayResultSchema = z.object({
+  firewall: z.string().optional(),
+  firewallOnNode: z.boolean(),
+  hostGroupId: z.string(),
+  landingAddress: z.string(),
+  landingPort: z.number().int(),
+  relayAddress: z.string(),
+  relayInboundId: z.number().int(),
+  relayPort: z.number().int(),
+});
+export type PortForwardRelayResult = z.infer<typeof PortForwardRelayResultSchema>;
+
 export const ProbeResultUISchema = z.object({
   cpuPct: z.number(),
   error: z.string(),

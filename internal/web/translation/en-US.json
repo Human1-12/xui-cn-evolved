@@ -714,7 +714,30 @@
         "peerNumber": "Peer {n}",
         "peerNumberConfig": "Peer {n} config"
       },
-      "sniffingDestOverride": "Destination override"
+      "sniffingDestOverride": "Destination override",
+      "relay": {
+        "menu": "One-click relay",
+        "title": "One-click relay: {remark}",
+        "desc": "Creates a port-forward inbound on another machine that passes traffic straight through to this inbound. Encryption stays end to end, so clients keep their keys, and their share links gain a relayed line.",
+        "relayMachine": "Relay machine",
+        "noMachine": "No other machine available. Add a node first.",
+        "relayAddress": "Relay address (what clients connect to)",
+        "landingAddress": "Landing address (where the relay forwards to)",
+        "addressFromNode": "Leave empty to use the node's address.",
+        "relayPort": "Relay port",
+        "relayPortAuto": "Leave empty to use the first free port from 30001.",
+        "relayRemark": "Name of the relayed line",
+        "defaultRemark": "via relay",
+        "directRemark": "direct",
+        "keepDirect": "Keep the direct line in share links",
+        "ipLimitWarning": "Relayed users all reach this inbound from the relay's IP, so the per-client IP and device limits cannot tell them apart.",
+        "create": "Create relay",
+        "created": "Relay created",
+        "route": "Relay ready: {relay} → {landing}",
+        "firewallLocal": "Firewall: {result}",
+        "firewallNode": "Open port {port} (TCP and UDP) in the relay node's firewall.",
+        "securityGroup": "If the relay is a cloud server, also open port {port} (TCP and UDP) in the provider's security group."
+      }
     },
     "clients": {
       "tabBasics": "Basics",

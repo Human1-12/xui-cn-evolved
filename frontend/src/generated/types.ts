@@ -952,6 +952,28 @@ export interface PeerActivity {
   up: number;
 }
 
+export interface PortForwardRelayRequest {
+  directRemark: string;
+  dropDirect: boolean;
+  landingAddress: string;
+  landingInboundId: number;
+  relayAddress: string;
+  relayNodeId?: number | null;
+  relayPort: number;
+  relayRemark: string;
+}
+
+export interface PortForwardRelayResult {
+  firewall?: string;
+  firewallOnNode: boolean;
+  hostGroupId: string;
+  landingAddress: string;
+  landingPort: number;
+  relayAddress: string;
+  relayInboundId: number;
+  relayPort: number;
+}
+
 export interface ProbeResultUI {
   cpuPct: number;
   error: string;

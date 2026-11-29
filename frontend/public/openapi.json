@@ -4198,6 +4198,108 @@
         ],
         "type": "object"
       },
+      "PortForwardRelayRequest": {
+        "description": "PortForwardRelayRequest turns an existing inbound (the landing) into a relayed line:\na tunnel inbound on the relay machine forwards its port to the landing's port.",
+        "properties": {
+          "directRemark": {
+            "example": "direct",
+            "type": "string"
+          },
+          "dropDirect": {
+            "description": "DropDirect leaves only the relayed line in links when the landing had no hosts yet.",
+            "type": "boolean"
+          },
+          "landingAddress": {
+            "example": "landing.example.com",
+            "type": "string"
+          },
+          "landingInboundId": {
+            "example": 3,
+            "type": "integer"
+          },
+          "relayAddress": {
+            "description": "The addresses default to the node's address; the panel's own host has to be named.",
+            "example": "relay.example.com",
+            "type": "string"
+          },
+          "relayNodeId": {
+            "description": "RelayNodeId picks the relay machine; omitted means this panel's own host.",
+            "example": 2,
+            "nullable": true,
+            "type": "integer"
+          },
+          "relayPort": {
+            "description": "RelayPort 0 picks the first free port from 30001 on the relay machine.",
+            "example": 30001,
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "relayRemark": {
+            "example": "via relay",
+            "type": "string"
+          }
+        },
+        "required": [
+          "directRemark",
+          "dropDirect",
+          "landingAddress",
+          "landingInboundId",
+          "relayAddress",
+          "relayPort",
+          "relayRemark"
+        ],
+        "type": "object"
+      },
+      "PortForwardRelayResult": {
+        "description": "PortForwardRelayResult describes what the wizard created.",
+        "properties": {
+          "firewall": {
+            "description": "Firewall is the local auto-firewall summary; empty when the relay is a node.",
+            "example": "opened 2 port rule(s) via ufw",
+            "type": "string"
+          },
+          "firewallOnNode": {
+            "description": "FirewallOnNode means the relay is a node whose firewall the panel cannot open.",
+            "example": false,
+            "type": "boolean"
+          },
+          "hostGroupId": {
+            "example": "k3j9x0a1b2c3d4e5",
+            "type": "string"
+          },
+          "landingAddress": {
+            "example": "landing.example.com",
+            "type": "string"
+          },
+          "landingPort": {
+            "example": 443,
+            "type": "integer"
+          },
+          "relayAddress": {
+            "example": "relay.example.com",
+            "type": "string"
+          },
+          "relayInboundId": {
+            "example": 12,
+            "type": "integer"
+          },
+          "relayPort": {
+            "example": 30001,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "firewallOnNode",
+          "hostGroupId",
+          "landingAddress",
+          "landingPort",
+          "relayAddress",
+          "relayInboundId",
+          "relayPort"
+        ],
+        "type": "object"
+      },
       "ProbeResultUI": {
         "properties": {
           "cpuPct": {
@@ -5680,6 +5782,72 @@
                       "type": "string"
                     },
                     "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/inbounds/relay/portforward": {
+      "post": {
+        "tags": [
+          "Inbounds"
+        ],
+        "summary": "One-click relay wizard (port forwarding). Creates a tunnel inbound on the relay machine (relayNodeId, or this panel when omitted) that forwards TCP+UDP to the landing inbound, and adds a \"via relay\" host to the landing so its share links gain a relayed line. Encryption stays end to end; the landing sees the relay IP, so per-client IP limits do not apply to relayed users.",
+        "operationId": "post_panel_api_inbounds_relay_portforward",
+        "description": "relayPort 0 picks the first free port from 30001 on the relay machine. relayAddress / landingAddress default to the node address; they are required when that side is this panel. If the landing had no hosts, a blank \"direct\" host is added first so its direct link survives, unless dropDirect is true. A local relay port is opened in ufw/firewalld when one is active; a node relay reports firewallOnNode=true and its firewall must be opened on that node.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "landingInboundId": 3,
+                "relayNodeId": 2,
+                "relayPort": 0,
+                "relayAddress": "",
+                "landingAddress": "landing.example.com",
+                "relayRemark": "via relay",
+                "directRemark": "direct",
+                "dropDirect": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/PortForwardRelayResult"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "firewall": "opened 2 port rule(s) via ufw",
+                    "firewallOnNode": false,
+                    "hostGroupId": "k3j9x0a1b2c3d4e5",
+                    "landingAddress": "landing.example.com",
+                    "landingPort": 443,
+                    "relayAddress": "relay.example.com",
+                    "relayInboundId": 12,
+                    "relayPort": 30001
                   }
                 }
               }
