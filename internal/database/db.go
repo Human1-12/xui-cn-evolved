@@ -398,7 +398,7 @@ func migrateSyncOrphanColumns() error {
 // AutoMigrate adds the columns; this backfills the NULLs an older SQLite ALTER TABLE
 // leaves, which would otherwise fail every ClientRecord scan into the int fields.
 func migrateDeviceLimitColumns() error {
-	for _, column := range []string{"device_limit", "device_blocked_until"} {
+	for _, column := range []string{"device_limit", "device_blocked_until", "speed_limit"} {
 		if !db.Migrator().HasColumn(&model.ClientRecord{}, column) {
 			continue
 		}

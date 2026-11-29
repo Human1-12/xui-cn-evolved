@@ -777,6 +777,8 @@
       "limitHwidDesc": "Máximo de dispositivos registrados para solicitações de assinatura. 0 = ilimitado.",
       "deviceLimit": "Limite de dispositivos",
       "deviceLimitDesc": "Máx. de dispositivos (IPs online simultâneos). Se ficar acima por 3 minutos, o cliente inteiro é cortado por 2 minutos. Funciona sem fail2ban. 0 = ilimitado.",
+      "speedLimit": "Limite de velocidade",
+      "speedLimitDesc": "Teto de upload e download por cliente em KB/s (1024 = 1 MB/s), compartilhado por todos os seus dispositivos. Somente Linux. Um cliente limitado sempre sai pelo outbound direct, então regras que enviam tráfego para outros (WARP etc.) não se aplicam a ele; regras de bloqueio sim. 0 = ilimitado.",
       "hwidLog": "Dispositivos HWID",
       "hwidDevice": "Dispositivo registrado",
       "noHwids": "Ainda não há dispositivos HWID",

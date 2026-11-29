@@ -777,6 +777,8 @@
       "limitHwidDesc": "订阅请求最多可注册的设备数。0 = 不限制。",
       "deviceLimit": "设备数量限制",
       "deviceLimitDesc": "最多同时在线的设备数（按在线 IP 计）。超出并持续 3 分钟，整个客户端断开 2 分钟。不需要 fail2ban。0 = 不限制。",
+      "speedLimit": "限速",
+      "speedLimitDesc": "每个客户端的上传和下载上限，单位 KB/s（1024 = 1 MB/s），所有设备共用。仅 Linux。限速的客户端一律走直连出站，分流到 WARP 等其他出站的规则对它不生效，屏蔽规则仍然生效。0 = 不限速。",
       "hwidLog": "HWID 设备",
       "hwidDevice": "已注册设备",
       "noHwids": "暂无 HWID 设备",

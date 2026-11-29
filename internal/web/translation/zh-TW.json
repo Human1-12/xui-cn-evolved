@@ -777,6 +777,8 @@
       "limitHwidDesc": "訂閱請求最多可註冊的裝置數。0 = 不限制。",
       "deviceLimit": "裝置數量限制",
       "deviceLimitDesc": "最多同時在線的裝置數（依在線 IP 計）。超出並持續 3 分鐘，整個用戶端斷開 2 分鐘。不需要 fail2ban。0 = 不限制。",
+      "speedLimit": "限速",
+      "speedLimitDesc": "每個客戶端的上傳和下載上限，單位 KB/s（1024 = 1 MB/s），所有裝置共用。僅 Linux。限速的客戶端一律走直連出站，分流到 WARP 等其他出站的規則對它不生效，封鎖規則仍然生效。0 = 不限速。",
       "hwidLog": "HWID 裝置",
       "hwidDevice": "已註冊裝置",
       "noHwids": "尚無 HWID 裝置",

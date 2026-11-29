@@ -694,6 +694,7 @@ export function useClients(options: UseClientsOptions = {}) {
         limitIp: base.limitIp || 0,
         limitHwid: base.limitHwid || 0,
         deviceLimit: base.deviceLimit || 0,
+        speedLimit: base.speedLimit || 0,
         tgId: Number(base.tgId) || 0,
         reset: Number(base.reset) || 0,
         resetDay: Number(base.resetDay) || 0,

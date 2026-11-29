@@ -163,6 +163,7 @@ const EMPTY: Values = {
   limitIp: 0,
   limitHwid: 0,
   deviceLimit: 0,
+  speedLimit: 0,
   tgId: 0,
   group: '',
   comment: '',
@@ -377,6 +378,7 @@ export default function ClientFormModal({
         limitIp: client.limitIp || 0,
         limitHwid: client.limitHwid || 0,
         deviceLimit: client.deviceLimit || 0,
+        speedLimit: client.speedLimit || 0,
         tgId: Number(client.tgId) || 0,
         group: client.group || '',
         comment: client.comment || '',
@@ -663,6 +665,7 @@ export default function ClientFormModal({
       limitIp: values.limitIp,
       limitHwid: values.limitHwid,
       deviceLimit: values.deviceLimit,
+      speedLimit: values.speedLimit,
       tgId: values.tgId,
       group: values.group,
       comment: values.comment,
@@ -698,6 +701,7 @@ export default function ClientFormModal({
       limitIp: Number(values.limitIp) || 0,
       limitHwid: Number(values.limitHwid) || 0,
       deviceLimit: Number(values.deviceLimit) || 0,
+      speedLimit: Number(values.speedLimit) || 0,
       tgId: Number(values.tgId) || 0,
       group: values.group,
       comment: values.comment,
@@ -879,6 +883,21 @@ export default function ClientFormModal({
                             transform={{ output: (v) => Number(v) || 0 }}
                           >
                             <InputNumber min={0} step={1} style={{ width: '100%' }} />
+                          </FormField>
+                        </Col>
+                        <Col xs={24} md={12}>
+                          <FormField
+                            name="speedLimit"
+                            label={t('pages.clients.speedLimit')}
+                            tooltip={t('pages.clients.speedLimitDesc')}
+                            transform={{ output: (v) => Number(v) || 0 }}
+                          >
+                            <InputNumber
+                              min={0}
+                              step={128}
+                              suffix="KB/s"
+                              style={{ width: '100%' }}
+                            />
                           </FormField>
                         </Col>
                         <Col xs={24} md={12}>

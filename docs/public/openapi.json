@@ -1798,6 +1798,11 @@
             "description": "Security method (e.g., \"auto\", \"aes-128-gcm\")",
             "type": "string"
           },
+          "speedLimit": {
+            "description": "Upload and download cap in KB/s, 0 = unlimited",
+            "minimum": 0,
+            "type": "integer"
+          },
           "subId": {
             "description": "Subscription identifier",
             "type": "string"
@@ -2013,6 +2018,9 @@
           "security": {
             "type": "string"
           },
+          "speedLimit": {
+            "type": "integer"
+          },
           "subId": {
             "type": "string"
           },
@@ -2067,6 +2075,7 @@
           "reverse",
           "secret",
           "security",
+          "speedLimit",
           "subId",
           "tgId",
           "totalGB",
@@ -2251,6 +2260,10 @@
             "example": 0,
             "type": "integer"
           },
+          "speedLimit": {
+            "example": 0,
+            "type": "integer"
+          },
           "subId": {
             "example": "abcd1234",
             "type": "string"
@@ -2288,6 +2301,7 @@
           "resetDay",
           "resetMax",
           "resetWeekday",
+          "speedLimit",
           "subId",
           "totalGB",
           "updatedAt"
@@ -8484,6 +8498,7 @@
                         "resetDay": 0,
                         "resetMax": 0,
                         "resetWeekday": 0,
+                        "speedLimit": 0,
                         "subId": "abcd1234",
                         "totalGB": 53687091200,
                         "traffic": null,

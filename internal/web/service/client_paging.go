@@ -28,6 +28,7 @@ type ClientSlim struct {
 	LimitHwid          int                 `json:"limitHwid" example:"0"`
 	DeviceLimit        int                 `json:"deviceLimit" example:"0"`
 	DeviceBlockedUntil int64               `json:"deviceBlockedUntil" example:"0"`
+	SpeedLimit         int                 `json:"speedLimit" example:"0"`
 	Reset              int                 `json:"reset" example:"0"`
 	ResetDay           int                 `json:"resetDay" example:"0"`
 	ResetWeekday       int                 `json:"resetWeekday" example:"0"`
@@ -646,6 +647,7 @@ func toClientSlim(c ClientWithAttachments) ClientSlim {
 		LimitHwid:          c.LimitHwid,
 		DeviceLimit:        c.DeviceLimit,
 		DeviceBlockedUntil: c.DeviceBlockedUntil,
+		SpeedLimit:         c.SpeedLimit,
 		Reset:              c.Reset,
 		ResetDay:           c.ResetDay,
 		ResetWeekday:       c.ResetWeekday,

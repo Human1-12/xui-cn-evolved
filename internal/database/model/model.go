@@ -899,6 +899,7 @@ type Client struct {
 	Email               string           `json:"email"`                                                               // Client email identifier
 	LimitIP             int              `json:"limitIp"`                                                             // IP limit for this client
 	DeviceLimit         int              `json:"deviceLimit,omitempty" form:"deviceLimit" validate:"omitempty,gte=0"` // Max concurrent online IPs before the whole client is cut off, 0 = unlimited
+	SpeedLimit          int              `json:"speedLimit,omitempty" form:"speedLimit" validate:"omitempty,gte=0"`   // Upload and download cap in KB/s, 0 = unlimited
 	TotalGB             int64            `json:"totalGB" form:"totalGB"`                                              // Total traffic limit in GB
 	ExpiryTime          int64            `json:"expiryTime" form:"expiryTime"`                                        // Expiration timestamp
 	Enable              bool             `json:"enable" form:"enable"`                                                // Whether the client is enabled
@@ -938,6 +939,7 @@ type ClientRecord struct {
 	LimitIP        int    `json:"limitIp" gorm:"column:limit_ip"`
 	LimitHwid      int    `json:"limitHwid" gorm:"column:limit_hwid;default:0"`
 	DeviceLimit    int    `json:"deviceLimit" gorm:"column:device_limit;default:0"`
+	SpeedLimit     int    `json:"speedLimit" gorm:"column:speed_limit;default:0"`
 	// Set by the device-limit job while the client is cut off; xray config generation skips it until then.
 	DeviceBlockedUntil int64  `json:"deviceBlockedUntil" gorm:"column:device_blocked_until;default:0"`
 	TotalGB            int64  `json:"totalGB" gorm:"column:total_gb"`
@@ -1154,6 +1156,7 @@ func (c *Client) ToRecord() *ClientRecord {
 		Security:        c.Security,
 		LimitIP:         c.LimitIP,
 		DeviceLimit:     c.DeviceLimit,
+		SpeedLimit:      c.SpeedLimit,
 		TotalGB:         c.TotalGB,
 		ExpiryTime:      c.ExpiryTime,
 		Enable:          c.Enable,
@@ -1214,6 +1217,7 @@ func (r *ClientRecord) ToClient() *Client {
 		Security:        r.Security,
 		LimitIP:         r.LimitIP,
 		DeviceLimit:     r.DeviceLimit,
+		SpeedLimit:      r.SpeedLimit,
 		TotalGB:         r.TotalGB,
 		ExpiryTime:      r.ExpiryTime,
 		Enable:          r.Enable,
@@ -1380,6 +1384,16 @@ func MergeClientRecord(existing *ClientRecord, incoming *ClientRecord) []ClientM
 		if picked != existing.DeviceLimit {
 			keep("deviceLimit", existing.DeviceLimit, incoming.DeviceLimit, picked)
 			existing.DeviceLimit = picked
+		}
+	}
+	if existing.SpeedLimit != incoming.SpeedLimit && incoming.SpeedLimit != 0 {
+		picked := existing.SpeedLimit
+		if existing.SpeedLimit == 0 || incoming.SpeedLimit > existing.SpeedLimit {
+			picked = incoming.SpeedLimit
+		}
+		if picked != existing.SpeedLimit {
+			keep("speedLimit", existing.SpeedLimit, incoming.SpeedLimit, picked)
+			existing.SpeedLimit = picked
 		}
 	}
 	if existing.LimitHwid != incoming.LimitHwid && incoming.LimitHwid != 0 {

@@ -777,6 +777,8 @@
       "limitHwidDesc": "Abonelik istekleri için en fazla kayıtlı cihaz. 0 = sınırsız.",
       "deviceLimit": "Cihaz sınırı",
       "deviceLimitDesc": "En fazla cihaz (eşzamanlı çevrimiçi IP). 3 dakika boyunca aşılırsa istemci tamamen 2 dakika kesilir. fail2ban olmadan çalışır. 0 = sınırsız.",
+      "speedLimit": "Hız sınırı",
+      "speedLimitDesc": "İstemci başına KB/s cinsinden yükleme ve indirme sınırı (1024 = 1 MB/s), tüm cihazlarınca paylaşılır. Yalnızca Linux. Sınırlı istemci her zaman direct çıkışından çıkar; trafiği başka çıkışlara (WARP vb.) yönlendiren kurallar ona uygulanmaz, engelleme kuralları uygulanır. 0 = sınırsız.",
       "hwidLog": "HWID Cihazları",
       "hwidDevice": "Kayıtlı cihaz",
       "noHwids": "Henüz HWID cihazı yok",
