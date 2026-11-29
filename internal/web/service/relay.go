@@ -45,7 +45,10 @@ type PortForwardRelayResult struct {
 
 const relayPortStart = 30001
 
-var errRelaySameMachine = errors.New("relay and landing are the same machine")
+var (
+	errRelaySameMachine = errors.New("relay and landing are the same machine")
+	errRelayPortRange   = errors.New("relay port must be 1-65535, or 0 to pick one")
+)
 
 func portForwardableProtocol(p model.Protocol) bool {
 	switch p {
@@ -64,6 +67,9 @@ func (s *InboundService) CreatePortForwardRelay(userId int, req PortForwardRelay
 	}
 	if !portForwardableProtocol(landing.Protocol) {
 		return nil, false, fmt.Errorf("landing protocol %s cannot be relayed by port forwarding", landing.Protocol)
+	}
+	if req.RelayPort < 0 || req.RelayPort > 65535 {
+		return nil, false, errRelayPortRange
 	}
 	if sameNode(landing.NodeID, req.RelayNodeId) {
 		return nil, false, errRelaySameMachine

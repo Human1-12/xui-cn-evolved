@@ -118,3 +118,23 @@ func TestPortForwardRelayRefusesARelayOnTheLandingMachine(t *testing.T) {
 		t.Fatalf("%d tunnel inbound(s) created for a refused relay", tunnels)
 	}
 }
+
+func TestPortForwardRelayRejectsAnOutOfRangePort(t *testing.T) {
+	setupOneClickDB(t)
+	landing := localLandingInbound(t, 30011)
+	f := newFakeNodeHTTP(t)
+	relayNode := realNodeInbound(t, f, 30012, nil).NodeID
+	for _, port := range []int{-1, 65536} {
+		_, _, err := (&InboundService{}).CreatePortForwardRelay(1, PortForwardRelayRequest{
+			LandingInboundId: landing.Id, RelayNodeId: relayNode, RelayPort: port, LandingAddress: "y",
+		})
+		if !errors.Is(err, errRelayPortRange) {
+			t.Fatalf("port %d: err = %v, want errRelayPortRange", port, err)
+		}
+	}
+	var tunnels int64
+	database.GetDB().Model(&model.Inbound{}).Where("protocol = ?", model.Tunnel).Count(&tunnels)
+	if tunnels != 0 {
+		t.Fatalf("%d tunnel inbound(s) created on an invalid port", tunnels)
+	}
+}
