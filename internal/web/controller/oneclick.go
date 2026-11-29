@@ -10,18 +10,12 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/web/session"
 )
 
-// oneClickReality batch-generates VLESS + TCP + REALITY + Vision inbounds in a
-// single call — the open-source "one-click config" feature. One request produces
-// N fully-formed REALITY nodes, each with its own keypair, UUID and subId.
-//
-// The JSON body is optional; an empty body creates 10 nodes with default settings.
+// oneClickReality batch-creates inbounds for the one-click config feature; an empty
+// body means "10 REALITY nodes with defaults".
 func (a *InboundController) oneClickReality(c *gin.Context) {
 	var req service.OneClickRealityRequest
-	// An empty body means "use the defaults" (io.EOF from the JSON decoder).
-	// A body that is present but malformed is a mistake, not a request for
-	// defaults: swallowing that error made a truncated
-	// {"protocol":"ss2022","count":2, silently create 10 REALITY nodes and
-	// still report success. Fail loudly instead.
+	// Only io.EOF (no body) means defaults: a truncated body used to silently create
+	// 10 REALITY nodes and still report success.
 	if err := c.ShouldBindJSON(&req); err != nil && !errors.Is(err, io.EOF) {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
 		return
@@ -42,6 +36,32 @@ func (a *InboundController) oneClickReality(c *gin.Context) {
 	if needRestart {
 		a.xrayService.SetToNeedRestart()
 	}
+	a.broadcastInboundsUpdate(user.Id)
+	notifyClientsChanged()
+}
+
+// portForwardRelay is the one-click relay wizard: a tunnel inbound on the relay
+// machine plus a "via relay" host on the landing inbound.
+func (a *InboundController) portForwardRelay(c *gin.Context) {
+	var req service.PortForwardRelayRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	user := session.GetLoginUser(c)
+	if user == nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), errors.New("no login user"))
+		return
+	}
+	result, needRestart, err := a.inboundService.CreatePortForwardRelay(user.Id, req)
+	if needRestart {
+		a.xrayService.SetToNeedRestart()
+	}
+	if err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	jsonObj(c, result, nil)
 	a.broadcastInboundsUpdate(user.Id)
 	notifyClientsChanged()
 }

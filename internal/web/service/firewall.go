@@ -33,9 +33,8 @@ func (b firewallBackend) String() string {
 	}
 }
 
-// autoFirewallEnabled reports whether the panel should try to open host-firewall
-// ports for newly created inbounds. Enabled unless XUI_AUTO_FIREWALL is set to a
-// false-y value — mirrors the XUI_ENABLE_FAIL2BAN convention.
+// autoFirewallEnabled is on unless XUI_AUTO_FIREWALL is false-y, mirroring the
+// XUI_ENABLE_FAIL2BAN convention.
 func autoFirewallEnabled() bool {
 	v, ok := os.LookupEnv("XUI_AUTO_FIREWALL")
 	if !ok {
@@ -62,11 +61,8 @@ func runFirewallCmd(name string, args ...string) (string, error) {
 	return strings.TrimSpace(buf.String()), err
 }
 
-// detectFirewallBackend picks the active managed host firewall in priority order:
-// ufw (if active) → firewalld (if running); fwNone otherwise. We deliberately do
-// NOT touch raw iptables/nftables: rules added there don't persist across reboot
-// and can clash with other tooling, and a host with no managed firewall usually
-// relies on a cloud security group the panel can't reach anyway.
+// detectFirewallBackend never falls back to raw iptables/nftables: those rules do not
+// survive a reboot, and hosts without ufw/firewalld usually rely on a cloud security group.
 func detectFirewallBackend() firewallBackend {
 	// ufw prints "Status: active" when enabled.
 	if out, err := runFirewallCmd("ufw", "status"); err == nil {
@@ -83,11 +79,8 @@ func detectFirewallBackend() firewallBackend {
 	return fwNone
 }
 
-// openFirewallPorts opens the given TCP ports (and UDP too when alsoUDP is set)
-// in whatever managed host firewall is active. Best-effort and idempotent: any
-// failure is logged and folded into the returned human-readable summary, never
-// propagated — a firewall problem must never fail node creation. The summary is
-// surfaced in the one-click API response so the operator sees what happened.
+// openFirewallPorts is best-effort and idempotent: failures land in the returned summary,
+// never in an error, because a firewall problem must not fail node creation.
 func openFirewallPorts(ports []int, alsoUDP bool) string {
 	if len(ports) == 0 {
 		return ""
@@ -143,9 +136,8 @@ func openOnePort(backend firewallBackend, port int, proto string) error {
 		_, err := runFirewallCmd("ufw", "allow", p+"/"+proto)
 		return err
 	case fwFirewalld:
-		// --permanent persists across reboot; the caller reloads afterwards to
-		// apply it to the running firewall. firewall-cmd reports ALREADY_ENABLED
-		// as success (exit 0), so this is idempotent.
+		// --permanent only takes effect after the caller's reload; ALREADY_ENABLED exits 0,
+		// so repeating it is harmless.
 		_, err := runFirewallCmd("firewall-cmd", "--permanent", "--add-port="+p+"/"+proto)
 		return err
 	default:

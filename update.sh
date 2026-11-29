@@ -180,29 +180,29 @@ install_base() {
     echo -e "${green}Updating and install dependency packages...${plain}"
     case "${release}" in
         ubuntu | debian | armbian)
-            apt-get update > /dev/null 2>&1 && apt-get install -y -q cron curl tar tzdata socat openssl > /dev/null 2>&1
+            apt-get update > /dev/null 2>&1 && apt-get install -y -q cron curl tar tzdata socat openssl nftables iproute2 > /dev/null 2>&1
             ;;
         fedora | amzn | virtuozzo | rhel | almalinux | rocky | ol)
-            dnf makecache -y > /dev/null 2>&1 && dnf install -y -q cronie curl tar tzdata socat openssl > /dev/null 2>&1
+            dnf makecache -y > /dev/null 2>&1 && dnf install -y -q cronie curl tar tzdata socat openssl nftables iproute-tc > /dev/null 2>&1
             ;;
         centos)
             if [[ "${VERSION_ID}" =~ ^7 ]]; then
-                yum makecache -y > /dev/null 2>&1 && yum install -y -q cronie curl tar tzdata socat openssl > /dev/null 2>&1
+                yum makecache -y > /dev/null 2>&1 && yum install -y -q cronie curl tar tzdata socat openssl nftables iproute-tc > /dev/null 2>&1
             else
-                dnf makecache -y > /dev/null 2>&1 && dnf install -y -q cronie curl tar tzdata socat openssl > /dev/null 2>&1
+                dnf makecache -y > /dev/null 2>&1 && dnf install -y -q cronie curl tar tzdata socat openssl nftables iproute-tc > /dev/null 2>&1
             fi
             ;;
         arch | manjaro | parch)
-            pacman -Sy --noconfirm cronie curl tar tzdata socat openssl > /dev/null 2>&1
+            pacman -Sy --noconfirm cronie curl tar tzdata socat openssl nftables iproute2 > /dev/null 2>&1
             ;;
         opensuse-tumbleweed | opensuse-leap)
-            zypper refresh > /dev/null 2>&1 && zypper -q install -y cron curl tar timezone socat openssl > /dev/null 2>&1
+            zypper refresh > /dev/null 2>&1 && zypper -q install -y cron curl tar timezone socat openssl nftables iproute2 > /dev/null 2>&1
             ;;
         alpine)
-            apk update > /dev/null 2>&1 && apk add dcron curl tar tzdata socat openssl > /dev/null 2>&1
+            apk update > /dev/null 2>&1 && apk add dcron curl tar tzdata socat openssl nftables iproute2 > /dev/null 2>&1
             ;;
         *)
-            apt-get update > /dev/null 2>&1 && apt install -y -q cron curl tar tzdata socat openssl > /dev/null 2>&1
+            apt-get update > /dev/null 2>&1 && apt install -y -q cron curl tar tzdata socat openssl nftables iproute2 > /dev/null 2>&1
             ;;
     esac
 }
@@ -667,6 +667,22 @@ prompt_and_setup_ssl() {
             # User chose Let's Encrypt IP certificate option
             echo -e "${green}Using Let's Encrypt for IP certificate (shortlived profile)...${plain}"
 
+            # Confirm the auto-detected IP before issuing for it: with asymmetric
+            # routing / multi-WAN the echo services can return a transit address.
+            local ip_confirm=""
+            read -rp "Is ${server_ip} the correct incoming public IPv4 address for this server? [Default y]: " ip_confirm
+            if [[ -n "$ip_confirm" && "$ip_confirm" != "y" && "$ip_confirm" != "Y" ]]; then
+                server_ip=""
+                while [[ -z "$server_ip" ]]; do
+                    read -rp "Please enter your server's public IPv4 address: " server_ip
+                    server_ip="${server_ip// /}"
+                    if [[ ! "$server_ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+                        echo -e "${red}Invalid IPv4 address. Please try again.${plain}"
+                        server_ip=""
+                    fi
+                done
+            fi
+
             # Ask for optional IPv6
             local ipv6_addr=""
             read -rp "Do you have an IPv6 address to include? (leave empty to skip): " ipv6_addr
@@ -852,10 +868,7 @@ config_after_update() {
         echo -e "${green}New WebBasePath: ${config_webBasePath}${plain}"
     fi
 
-    # Offer first-time SSL setup only on an INTERACTIVE update. An automated
-    # `x-ui update` (piped / cron / non-tty) must NOT re-run SSL setup: on an
-    # HTTP-only install (deliberately behind a reverse proxy / SSH tunnel) it just
-    # re-attempts ACME and fails on every update with a misleading error.
+    # Check and prompt for SSL if missing
     if [[ -z "$existing_cert" && -t 0 ]]; then
         echo ""
         echo -e "${red}═══════════════════════════════════════════${plain}"
@@ -875,7 +888,7 @@ config_after_update() {
         echo -e "${green}Access URL: https://${SSL_HOST}:${existing_port}/${existing_webBasePath}${plain}"
         echo -e "${green}═══════════════════════════════════════════${plain}"
         echo -e "${yellow}⚠ SSL Certificate: Enabled and configured${plain}"
-    elif [[ -n "$existing_cert" ]]; then
+    else
         echo -e "${green}SSL certificate is already configured${plain}"
         # Show access URL with existing certificate
         local cert_domain=$(basename "$(dirname "$existing_cert")")
@@ -885,11 +898,6 @@ config_after_update() {
         echo -e "${green}═══════════════════════════════════════════${plain}"
         echo -e "${green}Access URL: https://${cert_domain}:${existing_port}/${existing_webBasePath}${plain}"
         echo -e "${green}═══════════════════════════════════════════${plain}"
-    else
-        # No cert + non-interactive update: preserve the existing HTTP posture
-        # instead of re-attempting (and failing) ACME on every automated update.
-        echo -e "${yellow}No SSL certificate configured; leaving the panel as-is (HTTP).${plain}"
-        echo -e "${yellow}Run 'x-ui' interactively to set up SSL if you want it.${plain}"
     fi
 
     if [[ "$panel_needs_restart" -eq 1 ]]; then
@@ -913,6 +921,13 @@ setup_fail2ban() {
 
     if [[ ! -x /usr/bin/x-ui ]]; then
         echo -e "${yellow}x-ui CLI not found; skipping Fail2ban auto-setup.${plain}"
+        return 0
+    fi
+
+    # Scripts older than v3.4.0 have no setup-fail2ban and exit 0 from the
+    # usage banner, which would read as success here.
+    if ! grep -q '"setup-fail2ban")' /usr/bin/x-ui; then
+        echo -e "${yellow}This x-ui.sh predates 'x-ui setup-fail2ban'; skipping Fail2ban auto-setup.${plain}"
         return 0
     fi
 
@@ -959,57 +974,19 @@ _install_xui_service_unit() {
     return 0
 }
 
-# Print the lowercase hex SHA-256 of a file (sha256sum, else openssl).
-sha256_of() {
-    local f="$1"
-    if command -v sha256sum > /dev/null 2>&1; then
-        sha256sum "$f" 2> /dev/null | awk '{print $1}'
-    elif command -v openssl > /dev/null 2>&1; then
-        openssl dgst -sha256 "$f" 2> /dev/null | awk '{print $NF}'
-    fi
-}
-
-# Fetch the SHA-256 digest the GitHub Releases API publishes for a release asset
-# (assets[].digest). Prints bare hex, or nothing if unavailable. Robust to pretty
-# and compact JSON.
-github_asset_sha256() {
-    local tag="$1" asset="$2"
-    ${curl_bin} -Ls --retry 3 --retry-delay 2 --connect-timeout 15 --max-time 60 \
-        "https://api.github.com/repos/Human1-12/proxy-panel-3xui/releases/tags/${tag}" 2> /dev/null \
-        | tr -d ' ' \
-        | tr ',{}' '\n\n\n' \
-        | awk -v a="\"name\":\"${asset}\"" '
-            $0 == a { found = 1 }
-            found && /^"digest":"sha256:/ {
-                sub(/^"digest":"sha256:/, "")
-                sub(/".*/, "")
-                print
-                exit
-            }'
-}
-
-# Verify a downloaded tarball against its published digest. Returns 1 only on a
-# definite mismatch (fail closed); missing digest/tool is a warning (fail open).
-verify_download_checksum() {
-    local file="$1" tag="$2"
-    local asset="x-ui-linux-$(arch).tar.gz"
-    local expected actual
-    expected=$(github_asset_sha256 "$tag" "$asset")
-    if [[ -z "$expected" ]]; then
-        echo -e "${yellow}Warning: no published SHA-256 for ${asset} (tag ${tag}); skipping integrity check.${plain}" >&2
-        return 0
-    fi
-    actual=$(sha256_of "$file")
-    if [[ -z "$actual" ]]; then
-        echo -e "${yellow}Warning: neither sha256sum nor openssl available; skipping integrity check.${plain}" >&2
-        return 0
-    fi
-    if [[ "$actual" != "$expected" ]]; then
-        echo -e "${red}Integrity check FAILED for ${asset} (expected ${expected}, got ${actual}). Refusing to install.${plain}"
-        return 1
-    fi
-    echo -e "${green}Integrity check passed (sha256 verified).${plain}"
-    return 0
+# Older tags predate some of these files (x-ui.rc arrived in v2.8.4). Serving
+# main's copy against an old binary is the mismatch this pinning exists to
+# prevent, so probe before the old install is removed and refuse the tag.
+require_repo_files() {
+    local ref="$1" name status
+    shift
+    [[ "${ref}" == "main" ]] && return 0
+    for name in "$@"; do
+        status=$(${curl_bin} -sIL --retry 3 --connect-timeout 15 -o /dev/null -w '%{http_code}' "https://raw.githubusercontent.com/Human1-12/proxy-panel-3xui/${ref}/${name}")
+        if [[ "${status}" != "200" ]]; then
+            _fail "ERROR: ${name} is not available for ${ref} (HTTP ${status}). Update to a release that ships it, or to 'dev-latest'. The current installation is untouched."
+        fi
+    done
 }
 
 update_x-ui() {
@@ -1032,13 +1009,24 @@ update_x-ui() {
         tag_version="${XUI_UPDATE_TAG}"
         echo -e "${green}Using update tag: ${tag_version}${plain}"
     else
-        tag_version=$(${curl_bin} -Ls "https://api.github.com/repos/Human1-12/proxy-panel-3xui/releases/latest" 2> /dev/null | grep '"tag_name":' | sed -E 's/.*"tag_name": ?"([^"]+)".*/\1/')
+        tag_version=$(${curl_bin} -Ls "https://api.github.com/repos/Human1-12/proxy-panel-3xui/releases/latest" 2> /dev/null | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/')
         if [[ ! -n "$tag_version" ]]; then
             _fail "ERROR: Failed to fetch x-ui version, it may be due to GitHub API restrictions, please try it later"
         fi
     fi
     echo -e "Got x-ui latest version: ${tag_version}, beginning the installation..."
-    ${curl_bin} -fLR --retry 5 --retry-delay 3 --connect-timeout 15 --speed-limit 1024 --speed-time 120 -o ${xui_folder}-linux-$(arch).tar.gz https://github.com/Human1-12/proxy-panel-3xui/releases/download/${tag_version}/x-ui-linux-$(arch).tar.gz 2> /dev/null
+    # x-ui.sh, x-ui.rc and the unit files must come from the same release as
+    # the binary; only the rolling dev build tracks main.
+    script_ref="${tag_version}"
+    if [[ "${tag_version}" == "dev-latest" ]]; then
+        script_ref="main"
+    fi
+    # The unit files are only fetched when the release tarball lacks them, so
+    # they are checked at that point instead of here.
+    local required_files=("x-ui.sh")
+    [[ $release == "alpine" ]] && required_files+=("x-ui.rc")
+    require_repo_files "${script_ref}" "${required_files[@]}"
+    ${curl_bin} -fLRo ${xui_folder}-linux-$(arch).tar.gz https://github.com/Human1-12/proxy-panel-3xui/releases/download/${tag_version}/x-ui-linux-$(arch).tar.gz 2> /dev/null
     if [[ $? -ne 0 ]]; then
         _fail "ERROR: Failed to download x-ui, please be sure that your server can access GitHub"
     fi
@@ -1046,11 +1034,27 @@ update_x-ui() {
         rm ${xui_folder}-linux-$(arch).tar.gz -f > /dev/null 2>&1
         _fail "ERROR: Downloaded x-ui release archive is empty, please be sure that your server can access GitHub"
     fi
-
-    # Integrity check against the GitHub-published SHA-256 (fail closed on mismatch).
-    if ! verify_download_checksum "${xui_folder}-linux-$(arch).tar.gz" "${tag_version}"; then
-        rm -f ${xui_folder}-linux-$(arch).tar.gz > /dev/null 2>&1
-        _fail "ERROR: SHA-256 integrity check failed for the downloaded archive; aborting update."
+    # Releases publish <asset>.sha256 next to each archive. A mismatch or a
+    # failed sidecar download aborts the update; only a 404 (releases
+    # predating the sidecar) is tolerated with a warning.
+    archive="${xui_folder}-linux-$(arch).tar.gz"
+    rm -f "${archive}.sha256"
+    sidecar_code=$(${curl_bin} -sL --retry 3 --retry-delay 3 --connect-timeout 15 --max-time 60 -o "${archive}.sha256" -w '%{http_code}' "https://github.com/Human1-12/proxy-panel-3xui/releases/download/${tag_version}/x-ui-linux-$(arch).tar.gz.sha256" 2> /dev/null)
+    if [[ "${sidecar_code}" == "200" ]]; then
+        expected_sha256=$(awk 'NR == 1 {print $1}' "${archive}.sha256")
+        actual_sha256=$(sha256sum "${archive}" | awk '{print $1}')
+        rm -f "${archive}.sha256"
+        if [[ ! "${expected_sha256}" =~ ^[0-9a-f]{64}$ || "${expected_sha256}" != "${actual_sha256}" ]]; then
+            rm -f "${archive}"
+            _fail "ERROR: Checksum mismatch for $(basename "${archive}"): expected ${expected_sha256:-<none>}, got ${actual_sha256}"
+        fi
+        echo -e "${green}Checksum verified: ${actual_sha256}${plain}"
+    elif [[ "${sidecar_code}" == "404" ]]; then
+        rm -f "${archive}.sha256"
+        echo -e "${yellow}No checksum published for this release, skipping verification${plain}"
+    else
+        rm -f "${archive}.sha256" "${archive}"
+        _fail "ERROR: Failed to download the checksum for x-ui-linux-$(arch).tar.gz (HTTP ${sidecar_code})"
     fi
 
     if [[ -e ${xui_folder}/ ]]; then
@@ -1082,6 +1086,7 @@ update_x-ui() {
         # an inbound port with an outdated secret, silently breaking new clients.
         # The new panel respawns a clean mtg per inbound on next start.
         pkill -f 'mtg-linux-[^ ]* run ' > /dev/null 2>&1 || true
+        pkill -f 'tuic-server.*-c .*bin/tuic/tuic_[0-9]+\.json' > /dev/null 2>&1 || true
         echo -e "${green}Removing old x-ui version...${plain}"
         rm ${xui_folder} -f > /dev/null 2>&1
         rm ${xui_folder}/x-ui.service -f > /dev/null 2>&1
@@ -1090,12 +1095,15 @@ update_x-ui() {
         rm ${xui_folder}/x-ui.service.rhel -f > /dev/null 2>&1
         rm ${xui_folder}/x-ui -f > /dev/null 2>&1
         rm ${xui_folder}/x-ui.sh -f > /dev/null 2>&1
+        echo -e "${green}Removing old mtg version...${plain}"
+        rm ${xui_folder}/bin/mtg-linux-$(arch) -f > /dev/null 2>&1
         echo -e "${green}Removing old xray version...${plain}"
-        rm ${xui_folder}/bin/xray-linux-amd64 -f > /dev/null 2>&1
-        rm ${xui_folder}/bin/xray-linux-arm -f > /dev/null 2>&1
+        rm ${xui_folder}/bin/xray-linux-$(arch) -f > /dev/null 2>&1
         echo -e "${green}Removing old README and LICENSE file...${plain}"
         rm ${xui_folder}/bin/README.md -f > /dev/null 2>&1
         rm ${xui_folder}/bin/LICENSE -f > /dev/null 2>&1
+        rm ${xui_folder}/bin/tuic-server -f > /dev/null 2>&1
+        rm ${xui_folder}/bin/tuic -rf > /dev/null 2>&1
     else
         rm x-ui-linux-$(arch).tar.gz -f > /dev/null 2>&1
         _fail "ERROR: x-ui not installed."
@@ -1133,28 +1141,22 @@ update_x-ui() {
         chmod +x bin/mtg-linux-$(arch) > /dev/null 2>&1
     fi
 
-    echo -e "${green}Installing x-ui.sh management script...${plain}"
-    # Use the x-ui.sh shipped inside the integrity-verified tarball; fall back to
-    # a tag-pinned download only if it is somehow absent. Avoids a second
-    # unverified fetch of the moving main branch on every auto-update.
-    if [[ -s x-ui.sh ]]; then
-        cp -f x-ui.sh /usr/bin/x-ui > /dev/null 2>&1
-        if [[ $? -ne 0 ]]; then
-            _fail "ERROR: Failed to install x-ui.sh script"
-        fi
-    else
-        local xui_script_temp="/usr/bin/x-ui-temp.$$"
+    echo -e "${green}Downloading and installing x-ui.sh script...${plain}"
+    local xui_script_temp="/usr/bin/x-ui-temp.$$"
+    rm -f "${xui_script_temp}"
+    ${curl_bin} -fLRo "${xui_script_temp}" "https://raw.githubusercontent.com/Human1-12/proxy-panel-3xui/${script_ref}/x-ui.sh" > /dev/null 2>&1
+    if [[ $? -ne 0 ]]; then
         rm -f "${xui_script_temp}"
-        ${curl_bin} -fLRo "${xui_script_temp}" "https://raw.githubusercontent.com/Human1-12/proxy-panel-3xui/${tag_version}/x-ui.sh" > /dev/null 2>&1
-        if [[ $? -ne 0 || ! -s "${xui_script_temp}" ]]; then
-            rm -f "${xui_script_temp}"
-            _fail "ERROR: Failed to download x-ui.sh script, please be sure that your server can access GitHub"
-        fi
-        mv -f "${xui_script_temp}" /usr/bin/x-ui
-        if [[ $? -ne 0 ]]; then
-            rm -f "${xui_script_temp}"
-            _fail "ERROR: Failed to install x-ui.sh script"
-        fi
+        _fail "ERROR: Failed to download x-ui.sh script, please be sure that your server can access GitHub"
+    fi
+    if [[ ! -s "${xui_script_temp}" ]]; then
+        rm -f "${xui_script_temp}"
+        _fail "ERROR: Downloaded x-ui.sh script is empty, please be sure that your server can access GitHub"
+    fi
+    mv -f "${xui_script_temp}" /usr/bin/x-ui
+    if [[ $? -ne 0 ]]; then
+        rm -f "${xui_script_temp}"
+        _fail "ERROR: Failed to install x-ui.sh script"
     fi
 
     chmod +x ${xui_folder}/x-ui.sh > /dev/null 2>&1
@@ -1173,7 +1175,7 @@ update_x-ui() {
         echo -e "${green}Downloading and installing startup unit x-ui.rc...${plain}"
         xui_rc_temp="/etc/init.d/x-ui.tmp.$$"
         rm -f "${xui_rc_temp}"
-        ${curl_bin} -fLRo "${xui_rc_temp}" https://raw.githubusercontent.com/Human1-12/proxy-panel-3xui/${tag_version}/x-ui.rc > /dev/null 2>&1
+        ${curl_bin} -fLRo "${xui_rc_temp}" "https://raw.githubusercontent.com/Human1-12/proxy-panel-3xui/${script_ref}/x-ui.rc" > /dev/null 2>&1
         if [[ $? -ne 0 ]]; then
             rm -f "${xui_rc_temp}"
             _fail "ERROR: Failed to download startup unit x-ui.rc, please be sure that your server can access GitHub"
@@ -1232,18 +1234,18 @@ update_x-ui() {
                 echo -e "${yellow}Service files not found in tar.gz, downloading from GitHub...${plain}"
                 case "${release}" in
                     ubuntu | debian | armbian)
-                        service_unit_url="https://raw.githubusercontent.com/Human1-12/proxy-panel-3xui/${tag_version}/x-ui.service.debian"
+                        service_unit_url="https://raw.githubusercontent.com/Human1-12/proxy-panel-3xui/${script_ref}/x-ui.service.debian"
                         ;;
                     arch | manjaro | parch)
-                        service_unit_url="https://raw.githubusercontent.com/Human1-12/proxy-panel-3xui/${tag_version}/x-ui.service.arch"
+                        service_unit_url="https://raw.githubusercontent.com/Human1-12/proxy-panel-3xui/${script_ref}/x-ui.service.arch"
                         ;;
                     *)
-                        service_unit_url="https://raw.githubusercontent.com/Human1-12/proxy-panel-3xui/${tag_version}/x-ui.service.rhel"
+                        service_unit_url="https://raw.githubusercontent.com/Human1-12/proxy-panel-3xui/${script_ref}/x-ui.service.rhel"
                         ;;
                 esac
 
                 if ! _install_xui_service_unit "$service_unit_url" "true"; then
-                    echo -e "${red}Failed to install x-ui.service from GitHub${plain}"
+                    echo -e "${red}Failed to install x-ui.service from GitHub (${script_ref}) -- the release tarball did not ship one either${plain}"
                     exit 1
                 fi
             fi
