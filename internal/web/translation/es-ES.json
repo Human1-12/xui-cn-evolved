@@ -775,6 +775,8 @@
       "limitIpDesc": "Máximo de IP simultáneas. 0 = ilimitado.",
       "limitHwid": "Límite de HWID",
       "limitHwidDesc": "Máximo de dispositivos registrados para solicitudes de suscripción. 0 = ilimitado.",
+      "deviceLimit": "Límite de dispositivos",
+      "deviceLimitDesc": "Máx. de dispositivos (IP en línea simultáneas). Si se supera durante 3 minutos, el cliente se corta por completo 2 minutos. Funciona sin fail2ban. 0 = ilimitado.",
       "hwidLog": "Dispositivos HWID",
       "hwidDevice": "Dispositivo registrado",
       "noHwids": "Aún no hay dispositivos HWID",

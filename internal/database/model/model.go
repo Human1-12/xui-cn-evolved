@@ -896,19 +896,20 @@ type Client struct {
 	ForwardedPorts      string           `json:"forwardedPorts,omitempty"` // AmneziaWG per-client port-forwarding spec, e.g. "80,443,8000-8100"
 	Secret              string           `json:"secret,omitempty" example:"ee1234567890abcdef1234567890abcd7777772e636c6f7564666c6172652e636f6d"`
 	AdTag               string           `json:"adTag,omitempty" example:"0123456789abcdef0123456789abcdef"`
-	Email               string           `json:"email"`                            // Client email identifier
-	LimitIP             int              `json:"limitIp"`                          // IP limit for this client
-	TotalGB             int64            `json:"totalGB" form:"totalGB"`           // Total traffic limit in GB
-	ExpiryTime          int64            `json:"expiryTime" form:"expiryTime"`     // Expiration timestamp
-	Enable              bool             `json:"enable" form:"enable"`             // Whether the client is enabled
-	TgID                int64            `json:"tgId" form:"tgId"`                 // Telegram user ID for notifications
-	SubID               string           `json:"subId" form:"subId"`               // Subscription identifier
-	Group               string           `json:"group,omitempty" form:"group"`     // Logical grouping label
-	Comment             string           `json:"comment" form:"comment"`           // Client comment
-	Reset               int              `json:"reset" form:"reset"`               // Reset period in days
-	ResetDay            int              `json:"resetDay" form:"resetDay"`         // Calendar renewal day 1-31, 0 disables monthly renewal
-	ResetWeekday        int              `json:"resetWeekday" form:"resetWeekday"` // Calendar weekday 1-7 (Mon-Sun), 0 disables weekly renewal
-	ResetMax            int              `json:"resetMax" form:"resetMax"`         // Max auto-renew count, 0 = unlimited
+	Email               string           `json:"email"`                                                               // Client email identifier
+	LimitIP             int              `json:"limitIp"`                                                             // IP limit for this client
+	DeviceLimit         int              `json:"deviceLimit,omitempty" form:"deviceLimit" validate:"omitempty,gte=0"` // Max concurrent online IPs before the whole client is cut off, 0 = unlimited
+	TotalGB             int64            `json:"totalGB" form:"totalGB"`                                              // Total traffic limit in GB
+	ExpiryTime          int64            `json:"expiryTime" form:"expiryTime"`                                        // Expiration timestamp
+	Enable              bool             `json:"enable" form:"enable"`                                                // Whether the client is enabled
+	TgID                int64            `json:"tgId" form:"tgId"`                                                    // Telegram user ID for notifications
+	SubID               string           `json:"subId" form:"subId"`                                                  // Subscription identifier
+	Group               string           `json:"group,omitempty" form:"group"`                                        // Logical grouping label
+	Comment             string           `json:"comment" form:"comment"`                                              // Client comment
+	Reset               int              `json:"reset" form:"reset"`                                                  // Reset period in days
+	ResetDay            int              `json:"resetDay" form:"resetDay"`                                            // Calendar renewal day 1-31, 0 disables monthly renewal
+	ResetWeekday        int              `json:"resetWeekday" form:"resetWeekday"`                                    // Calendar weekday 1-7 (Mon-Sun), 0 disables weekly renewal
+	ResetMax            int              `json:"resetMax" form:"resetMax"`                                            // Max auto-renew count, 0 = unlimited
 	// Per-client traffic reset cycle, independent of the inbound's own (#5497).
 	TrafficReset    string `json:"trafficReset,omitempty" form:"trafficReset" validate:"omitempty,oneof=never hourly daily weekly monthly"`
 	TrafficResetDay int    `json:"trafficResetDay,omitempty" form:"trafficResetDay" validate:"omitempty,gte=1,lte=31"`
@@ -917,39 +918,42 @@ type Client struct {
 }
 
 type ClientRecord struct {
-	Id              int    `json:"id" gorm:"primaryKey;autoIncrement"`
-	Email           string `json:"email" gorm:"uniqueIndex;not null"`
-	SubID           string `json:"subId" gorm:"index;column:sub_id"`
-	UUID            string `json:"uuid" gorm:"column:uuid"`
-	Password        string `json:"password"`
-	Auth            string `json:"auth"`
-	Flow            string `json:"flow"`
-	Security        string `json:"security"`
-	Reverse         string `json:"reverse" gorm:"column:reverse"`
-	PrivateKey      string `json:"privateKey" gorm:"column:wg_private_key"`
-	PublicKey       string `json:"publicKey" gorm:"column:wg_public_key"`
-	AllowedIPs      string `json:"allowedIPs" gorm:"column:wg_allowed_ips"`
-	PreSharedKey    string `json:"preSharedKey" gorm:"column:wg_pre_shared_key"`
-	KeepAlive       int    `json:"keepAlive" gorm:"column:wg_keep_alive;default:0"`
-	ForwardedPorts  string `json:"forwardedPorts" gorm:"column:wg_forwarded_ports"`
-	Secret          string `json:"secret" gorm:"column:secret"`
-	AdTag           string `json:"adTag" gorm:"column:ad_tag;default:''"`
-	LimitIP         int    `json:"limitIp" gorm:"column:limit_ip"`
-	LimitHwid       int    `json:"limitHwid" gorm:"column:limit_hwid;default:0"`
-	TotalGB         int64  `json:"totalGB" gorm:"column:total_gb"`
-	ExpiryTime      int64  `json:"expiryTime" gorm:"column:expiry_time"`
-	Enable          bool   `json:"enable" gorm:"default:true"`
-	TgID            int64  `json:"tgId" gorm:"column:tg_id;index:idx_clients_tg_id"`
-	Group           string `json:"group" gorm:"column:group_name;default:'';index:idx_client_record_group"`
-	Comment         string `json:"comment"`
-	Reset           int    `json:"reset" gorm:"default:0"`
-	ResetDay        int    `json:"resetDay" gorm:"column:reset_day;default:0"`
-	ResetWeekday    int    `json:"resetWeekday" gorm:"column:reset_weekday;default:0"`
-	ResetMax        int    `json:"resetMax" gorm:"column:reset_max;default:0"`
-	TrafficReset    string `json:"trafficReset" gorm:"column:traffic_reset;default:never;index:idx_clients_traffic_reset"`
-	TrafficResetDay int    `json:"trafficResetDay" gorm:"column:traffic_reset_day;default:1"`
-	CreatedAt       int64  `json:"createdAt" gorm:"autoCreateTime:milli"`
-	UpdatedAt       int64  `json:"updatedAt" gorm:"autoUpdateTime:milli"`
+	Id             int    `json:"id" gorm:"primaryKey;autoIncrement"`
+	Email          string `json:"email" gorm:"uniqueIndex;not null"`
+	SubID          string `json:"subId" gorm:"index;column:sub_id"`
+	UUID           string `json:"uuid" gorm:"column:uuid"`
+	Password       string `json:"password"`
+	Auth           string `json:"auth"`
+	Flow           string `json:"flow"`
+	Security       string `json:"security"`
+	Reverse        string `json:"reverse" gorm:"column:reverse"`
+	PrivateKey     string `json:"privateKey" gorm:"column:wg_private_key"`
+	PublicKey      string `json:"publicKey" gorm:"column:wg_public_key"`
+	AllowedIPs     string `json:"allowedIPs" gorm:"column:wg_allowed_ips"`
+	PreSharedKey   string `json:"preSharedKey" gorm:"column:wg_pre_shared_key"`
+	KeepAlive      int    `json:"keepAlive" gorm:"column:wg_keep_alive;default:0"`
+	ForwardedPorts string `json:"forwardedPorts" gorm:"column:wg_forwarded_ports"`
+	Secret         string `json:"secret" gorm:"column:secret"`
+	AdTag          string `json:"adTag" gorm:"column:ad_tag;default:''"`
+	LimitIP        int    `json:"limitIp" gorm:"column:limit_ip"`
+	LimitHwid      int    `json:"limitHwid" gorm:"column:limit_hwid;default:0"`
+	DeviceLimit    int    `json:"deviceLimit" gorm:"column:device_limit;default:0"`
+	// Set by the device-limit job while the client is cut off; xray config generation skips it until then.
+	DeviceBlockedUntil int64  `json:"deviceBlockedUntil" gorm:"column:device_blocked_until;default:0"`
+	TotalGB            int64  `json:"totalGB" gorm:"column:total_gb"`
+	ExpiryTime         int64  `json:"expiryTime" gorm:"column:expiry_time"`
+	Enable             bool   `json:"enable" gorm:"default:true"`
+	TgID               int64  `json:"tgId" gorm:"column:tg_id;index:idx_clients_tg_id"`
+	Group              string `json:"group" gorm:"column:group_name;default:'';index:idx_client_record_group"`
+	Comment            string `json:"comment"`
+	Reset              int    `json:"reset" gorm:"default:0"`
+	ResetDay           int    `json:"resetDay" gorm:"column:reset_day;default:0"`
+	ResetWeekday       int    `json:"resetWeekday" gorm:"column:reset_weekday;default:0"`
+	ResetMax           int    `json:"resetMax" gorm:"column:reset_max;default:0"`
+	TrafficReset       string `json:"trafficReset" gorm:"column:traffic_reset;default:never;index:idx_clients_traffic_reset"`
+	TrafficResetDay    int    `json:"trafficResetDay" gorm:"column:traffic_reset_day;default:1"`
+	CreatedAt          int64  `json:"createdAt" gorm:"autoCreateTime:milli"`
+	UpdatedAt          int64  `json:"updatedAt" gorm:"autoUpdateTime:milli"`
 	// Owned solely by the node-snapshot sweep, which soft-orphans instead of
 	// deleting; orphans from any other cause stay at zero and are never reaped.
 	SyncOrphanedAt int64 `json:"-" gorm:"column:sync_orphaned_at;default:0"`
@@ -1149,6 +1153,7 @@ func (c *Client) ToRecord() *ClientRecord {
 		Flow:            c.Flow,
 		Security:        c.Security,
 		LimitIP:         c.LimitIP,
+		DeviceLimit:     c.DeviceLimit,
 		TotalGB:         c.TotalGB,
 		ExpiryTime:      c.ExpiryTime,
 		Enable:          c.Enable,
@@ -1208,6 +1213,7 @@ func (r *ClientRecord) ToClient() *Client {
 		Flow:            r.Flow,
 		Security:        r.Security,
 		LimitIP:         r.LimitIP,
+		DeviceLimit:     r.DeviceLimit,
 		TotalGB:         r.TotalGB,
 		ExpiryTime:      r.ExpiryTime,
 		Enable:          r.Enable,
@@ -1364,6 +1370,16 @@ func MergeClientRecord(existing *ClientRecord, incoming *ClientRecord) []ClientM
 		if picked != existing.LimitIP {
 			keep("limitIp", existing.LimitIP, incoming.LimitIP, picked)
 			existing.LimitIP = picked
+		}
+	}
+	if existing.DeviceLimit != incoming.DeviceLimit && incoming.DeviceLimit != 0 {
+		picked := existing.DeviceLimit
+		if existing.DeviceLimit == 0 || incoming.DeviceLimit > existing.DeviceLimit {
+			picked = incoming.DeviceLimit
+		}
+		if picked != existing.DeviceLimit {
+			keep("deviceLimit", existing.DeviceLimit, incoming.DeviceLimit, picked)
+			existing.DeviceLimit = picked
 		}
 	}
 	if existing.LimitHwid != incoming.LimitHwid && incoming.LimitHwid != 0 {

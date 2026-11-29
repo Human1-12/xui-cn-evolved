@@ -775,6 +775,8 @@
       "limitIpDesc": "Jumlah maksimum IP bersamaan. 0 = tidak terbatas.",
       "limitHwid": "Batas HWID",
       "limitHwidDesc": "Jumlah maksimum perangkat terdaftar untuk permintaan langganan. 0 = tidak terbatas.",
+      "deviceLimit": "Batas perangkat",
+      "deviceLimitDesc": "Maks. perangkat (IP online bersamaan). Jika melebihi selama 3 menit, seluruh klien diputus 2 menit. Berfungsi tanpa fail2ban. 0 = tanpa batas.",
       "hwidLog": "Perangkat HWID",
       "hwidDevice": "Perangkat terdaftar",
       "noHwids": "Belum ada perangkat HWID",

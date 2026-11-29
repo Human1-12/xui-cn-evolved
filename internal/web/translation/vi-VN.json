@@ -775,6 +775,8 @@
       "limitIpDesc": "Số IP đồng thời tối đa. 0 = không giới hạn.",
       "limitHwid": "Giới hạn HWID",
       "limitHwidDesc": "Số thiết bị đăng ký tối đa cho yêu cầu đăng ký. 0 = không giới hạn.",
+      "deviceLimit": "Giới hạn thiết bị",
+      "deviceLimitDesc": "Số thiết bị tối đa (IP trực tuyến đồng thời). Nếu vượt quá trong 3 phút, toàn bộ client bị ngắt 2 phút. Không cần fail2ban. 0 = không giới hạn.",
       "hwidLog": "Thiết bị HWID",
       "hwidDevice": "Thiết bị đã đăng ký",
       "noHwids": "Chưa có thiết bị HWID",

@@ -1683,6 +1683,11 @@ export const SCHEMAS: Record<string, unknown> = {
         "format": "int64",
         "type": "integer"
       },
+      "deviceLimit": {
+        "description": "Max concurrent online IPs before the whole client is cut off, 0 = unlimited",
+        "minimum": 0,
+        "type": "integer"
+      },
       "email": {
         "description": "Client email identifier",
         "type": "string"
@@ -1912,6 +1917,14 @@ export const SCHEMAS: Record<string, unknown> = {
         "format": "int64",
         "type": "integer"
       },
+      "deviceBlockedUntil": {
+        "description": "Set by the device-limit job while the client is cut off; xray config generation skips it until then.",
+        "format": "int64",
+        "type": "integer"
+      },
+      "deviceLimit": {
+        "type": "integer"
+      },
       "email": {
         "type": "string"
       },
@@ -2005,6 +2018,8 @@ export const SCHEMAS: Record<string, unknown> = {
       "auth",
       "comment",
       "createdAt",
+      "deviceBlockedUntil",
+      "deviceLimit",
       "email",
       "enable",
       "expiryTime",
@@ -2150,6 +2165,15 @@ export const SCHEMAS: Record<string, unknown> = {
         "format": "int64",
         "type": "integer"
       },
+      "deviceBlockedUntil": {
+        "example": 0,
+        "format": "int64",
+        "type": "integer"
+      },
+      "deviceLimit": {
+        "example": 0,
+        "type": "integer"
+      },
       "email": {
         "example": "alice@example.com",
         "type": "string"
@@ -2226,6 +2250,8 @@ export const SCHEMAS: Record<string, unknown> = {
     },
     "required": [
       "createdAt",
+      "deviceBlockedUntil",
+      "deviceLimit",
       "email",
       "enable",
       "expiryTime",

@@ -775,6 +775,8 @@
       "limitIpDesc": "Eş zamanlı en fazla IP sayısı. 0 = sınırsız.",
       "limitHwid": "HWID Limiti",
       "limitHwidDesc": "Abonelik istekleri için en fazla kayıtlı cihaz. 0 = sınırsız.",
+      "deviceLimit": "Cihaz sınırı",
+      "deviceLimitDesc": "En fazla cihaz (eşzamanlı çevrimiçi IP). 3 dakika boyunca aşılırsa istemci tamamen 2 dakika kesilir. fail2ban olmadan çalışır. 0 = sınırsız.",
       "hwidLog": "HWID Cihazları",
       "hwidDevice": "Kayıtlı cihaz",
       "noHwids": "Henüz HWID cihazı yok",

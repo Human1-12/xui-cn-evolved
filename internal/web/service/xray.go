@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/amneziawg"
 	"github.com/mhsanaei/3x-ui/v3/internal/amneziawgnet"
@@ -196,6 +197,10 @@ func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 	if err != nil {
 		return nil, err
 	}
+	deviceBlocked, err := s.inboundService.DeviceBlockedEmails(nil, time.Now())
+	if err != nil {
+		return nil, err
+	}
 	for _, inbound := range inbounds {
 		if !inbound.Enable {
 			continue
@@ -239,6 +244,9 @@ func (s *XrayService) GetXrayConfig() (*xray.Config, error) {
 				continue
 			}
 			if !c.Enable {
+				continue
+			}
+			if _, cutOff := deviceBlocked[c.Email]; cutOff {
 				continue
 			}
 			flow := c.Flow

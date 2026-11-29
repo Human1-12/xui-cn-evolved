@@ -693,6 +693,7 @@ export function useClients(options: UseClientsOptions = {}) {
         expiryTime: base.expiryTime || 0,
         limitIp: base.limitIp || 0,
         limitHwid: base.limitHwid || 0,
+        deviceLimit: base.deviceLimit || 0,
         tgId: Number(base.tgId) || 0,
         reset: Number(base.reset) || 0,
         resetDay: Number(base.resetDay) || 0,

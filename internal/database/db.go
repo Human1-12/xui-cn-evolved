@@ -196,6 +196,9 @@ func initModels() error {
 	if err := migrateSyncOrphanColumns(); err != nil {
 		return err
 	}
+	if err := migrateDeviceLimitColumns(); err != nil {
+		return err
+	}
 	if err := migrateClientEmailLowerIndex(); err != nil {
 		return err
 	}
@@ -390,6 +393,20 @@ func migrateSyncOrphanColumns() error {
 		return nil
 	}
 	return db.Exec("UPDATE clients SET sync_orphaned_at = 0 WHERE sync_orphaned_at IS NULL").Error
+}
+
+// AutoMigrate adds the columns; this backfills the NULLs an older SQLite ALTER TABLE
+// leaves, which would otherwise fail every ClientRecord scan into the int fields.
+func migrateDeviceLimitColumns() error {
+	for _, column := range []string{"device_limit", "device_blocked_until"} {
+		if !db.Migrator().HasColumn(&model.ClientRecord{}, column) {
+			continue
+		}
+		if err := db.Exec("UPDATE clients SET " + column + " = 0 WHERE " + column + " IS NULL").Error; err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // The client identity checks match emails case-insensitively; without an

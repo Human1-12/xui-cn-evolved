@@ -775,6 +775,8 @@
       "limitIpDesc": "Maximum simultaneous IPs. 0 = unlimited.",
       "limitHwid": "HWID Limit",
       "limitHwidDesc": "Maximum registered devices for subscription requests. 0 = unlimited.",
+      "deviceLimit": "Device limit",
+      "deviceLimitDesc": "Max devices (concurrent online IPs). If it stays above this for 3 minutes, the whole client is cut off for 2 minutes. Works without fail2ban. 0 = unlimited.",
       "hwidLog": "HWID Devices",
       "hwidDevice": "Registered device",
       "noHwids": "No HWID devices yet",

@@ -775,6 +775,8 @@
       "limitIpDesc": "最大同时连接 IP 数。0 = 不限制。",
       "limitHwid": "HWID 限制",
       "limitHwidDesc": "订阅请求最多可注册的设备数。0 = 不限制。",
+      "deviceLimit": "设备数量限制",
+      "deviceLimitDesc": "最多同时在线的设备数（按在线 IP 计）。超出并持续 3 分钟，整个客户端断开 2 分钟。不需要 fail2ban。0 = 不限制。",
       "hwidLog": "HWID 设备",
       "hwidDevice": "已注册设备",
       "noHwids": "暂无 HWID 设备",

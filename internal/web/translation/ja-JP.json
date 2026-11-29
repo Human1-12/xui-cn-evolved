@@ -775,6 +775,8 @@
       "limitIpDesc": "同時接続 IP の最大数。0 = 無制限。",
       "limitHwid": "HWID 制限",
       "limitHwidDesc": "サブスクリプション要求で登録できる最大デバイス数。0 = 無制限。",
+      "deviceLimit": "デバイス数制限",
+      "deviceLimitDesc": "同時オンライン端末数の上限（オンライン IP 数）。3 分間超過が続くとクライアント全体を 2 分間切断します。fail2ban 不要。0 = 無制限。",
       "hwidLog": "HWID デバイス",
       "hwidDevice": "登録済みデバイス",
       "noHwids": "HWID デバイスはまだありません",

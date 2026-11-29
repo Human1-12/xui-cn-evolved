@@ -775,6 +775,8 @@
       "limitIpDesc": "最大同時連線 IP 數。0 = 不限制。",
       "limitHwid": "HWID 限制",
       "limitHwidDesc": "訂閱請求最多可註冊的裝置數。0 = 不限制。",
+      "deviceLimit": "裝置數量限制",
+      "deviceLimitDesc": "最多同時在線的裝置數（依在線 IP 計）。超出並持續 3 分鐘，整個用戶端斷開 2 分鐘。不需要 fail2ban。0 = 不限制。",
       "hwidLog": "HWID 裝置",
       "hwidDevice": "已註冊裝置",
       "noHwids": "尚無 HWID 裝置",

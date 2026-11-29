@@ -410,6 +410,7 @@ export interface Client {
   auth?: string;
   comment: string;
   created_at?: number;
+  deviceLimit?: number;
   email: string;
   enable: boolean;
   expiryTime: number;
@@ -461,6 +462,8 @@ export interface ClientRecord {
   auth: string;
   comment: string;
   createdAt: number;
+  deviceBlockedUntil: number;
+  deviceLimit: number;
   email: string;
   enable: boolean;
   expiryTime: number;
@@ -519,6 +522,8 @@ export interface ClientReverse {
 export interface ClientSlim {
   comment?: string;
   createdAt: number;
+  deviceBlockedUntil: number;
+  deviceLimit: number;
   email: string;
   enable: boolean;
   expiryTime: number;
