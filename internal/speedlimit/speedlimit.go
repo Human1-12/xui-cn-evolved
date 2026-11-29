@@ -25,10 +25,10 @@ type Rule struct {
 }
 
 const (
-	markPrefix = 0x58000000
-	markMask   = 0xff000000
-	tcHandle   = "58"
-	tableName  = "xui_speed"
+	markPrefix uint32 = 0x58000000
+	markMask   uint32 = 0xff000000
+	tcHandle          = "58"
+	tableName         = "xui_speed"
 	// OutboundTagPrefix marks the generated outbounds; no operator tag should use it.
 	OutboundTagPrefix = "xui-speed-"
 	// The default class only has to outrun the NIC; HTB caps quantum at 200000.
@@ -96,7 +96,7 @@ func TcCommands(dev string, rules []Rule) [][]string {
 	}
 	for i, r := range rules {
 		classID := root + classMinor(i)
-		rate := strconv.Itoa(r.RateKBps*1024*8) + "bit"
+		rate := strconv.FormatInt(int64(r.RateKBps)*8192, 10) + "bit"
 		cmds = append(cmds,
 			[]string{"class", "replace", "dev", dev, "parent", root, "classid", classID, "htb", "rate", rate, "ceil", rate},
 			[]string{"qdisc", "replace", "dev", dev, "parent", classID, "fq_codel"},

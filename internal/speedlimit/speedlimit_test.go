@@ -99,3 +99,12 @@ func TestTeardownOnAHostWithoutNftIsNotAnError(t *testing.T) {
 		}
 	}
 }
+
+// On 386/arm the int product wrapped rates above ~256 MB/s into a negative tc rate.
+func TestUploadRateDoesNotWrapOnA32BitBuild(t *testing.T) {
+	cmds := TcCommands("eth0", []Rule{{ClientID: 1, RateKBps: 300000}})
+	got := cmds[len(cmds)-2]
+	if rate := got[len(got)-3]; rate != "2457600000bit" {
+		t.Fatalf("tc class rate = %q, want 2457600000bit", rate)
+	}
+}

@@ -41,6 +41,27 @@ jobs:
           go list ./... | grep -v '/frontend/node_modules/' > /tmp/go-packages.txt
           go test -shuffle=on -count=1 $(cat /tmp/go-packages.txt)
 
+  # Release ships 386/arm builds; amd64-only CI let an int overflow reach main.
+  build-32bit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Install 32-bit C toolchain
+        run: sudo apt-get update -q && sudo apt-get install -y -q gcc-multilib
+      - name: Stub internal/web/dist for go:embed
+        run: mkdir -p internal/web/dist && touch internal/web/dist/.gitkeep
+      - name: Build and test for 386
+        env:
+          GOARCH: "386"
+          CGO_ENABLED: "1"
+        run: |
+          go build -o /dev/null .
+          go test -count=1 ./internal/speedlimit/
+
   postgres-durable-first:
     runs-on: ubuntu-latest
     services:
