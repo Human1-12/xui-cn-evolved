@@ -196,12 +196,27 @@ func testServerTCPConnectE2E(t *testing.T, controller string) {
 		t.Fatalf("expected active email alice@example.com, got %v", activeEmails)
 	}
 
-	deltas := server.CollectClientTraffic()
-	if len(deltas) == 0 {
-		t.Fatalf("expected traffic deltas, got none")
-	}
-	if deltas[0].Email != "alice@example.com" || deltas[0].Up < int64(len(testMsg)) || deltas[0].Down < int64(len(testMsg)) {
-		t.Fatalf("unexpected traffic deltas: %+v", deltas[0])
+	awaitClientTraffic(t, server, "alice@example.com", int64(len(testMsg)))
+}
+
+// awaitClientTraffic sums drained deltas until both directions reach want: the
+// upload is counted after the relay send returns, which can trail the echoed reply.
+func awaitClientTraffic(t *testing.T, server *Server, email string, want int64) {
+	t.Helper()
+	var up, down int64
+	for deadline := time.Now().Add(2 * time.Second); ; time.Sleep(5 * time.Millisecond) {
+		for _, d := range server.CollectClientTraffic() {
+			if d.Email != email {
+				t.Fatalf("traffic recorded for %q, want only %q", d.Email, email)
+			}
+			up, down = up+d.Up, down+d.Down
+		}
+		if up >= want && down >= want {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("traffic for %s = up %d down %d, want both >= %d", email, up, down, want)
+		}
 	}
 }
 
@@ -356,13 +371,7 @@ func testServerUDPDatagramE2E(t *testing.T, controller string) {
 	}
 
 	// 4. Verify traffic
-	deltas := server.CollectClientTraffic()
-	if len(deltas) == 0 {
-		t.Fatalf("expected traffic deltas, got none")
-	}
-	if deltas[0].Email != "bob@example.com" || deltas[0].Up < int64(len(udpMsg)) || deltas[0].Down < int64(len(udpMsg)) {
-		t.Fatalf("unexpected traffic deltas: %+v", deltas[0])
-	}
+	awaitClientTraffic(t, server, "bob@example.com", int64(len(udpMsg)))
 }
 
 func TestServerUDPStreamE2E(t *testing.T) {
