@@ -743,7 +743,13 @@ export default function InboundsPage() {
   }, []);
 
   const submitOneClick = useCallback(async () => {
-    let values: { count: number; portStart: number; remarkPrefix?: string; dest?: string; protocol?: string };
+    let values: {
+      count: number;
+      portStart: number;
+      remarkPrefix?: string;
+      dest?: string;
+      protocol?: string;
+    };
     try {
       values = await oneClickForm.validateFields();
     } catch {
@@ -873,7 +879,8 @@ export default function InboundsPage() {
                       icon={<ThunderboltOutlined />}
                       onClick={openOneClick}
                       style={{
-                        background: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 45%, #ec4899 100%)',
+                        background:
+                          'linear-gradient(135deg, #6366f1 0%, #8b5cf6 45%, #ec4899 100%)',
                         border: 'none',
                         height: 48,
                         fontSize: 15,
@@ -1039,7 +1046,12 @@ export default function InboundsPage() {
           <Form
             form={oneClickForm}
             layout="vertical"
-            initialValues={{ protocol: 'reality', count: 10, portStart: 20000, dest: 'www.microsoft.com:443' }}
+            initialValues={{
+              protocol: 'reality',
+              count: 10,
+              portStart: 20000,
+              dest: 'www.microsoft.com:443',
+            }}
           >
             <Form.Item name="protocol" label="协议类型（抗封锁强弱见下方说明）">
               <Select
