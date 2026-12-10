@@ -674,7 +674,7 @@ ssl_cert_issue() {
 
     # get the domain here, and we need to verify it
     local domain=""
-    if [[ "$NONINTERACTIVE" == "1" ]]; then
+    if [[ "$NONINTERACTIVE" == "1" || -n "${XUI_DOMAIN:-}" ]]; then
         domain="${XUI_DOMAIN// /}"
         if [[ -z "$domain" ]] || ! is_domain "$domain"; then
             echo -e "${red}XUI_SSL_MODE=domain 需要有效的 XUI_DOMAIN（当前: '${XUI_DOMAIN:-}'）。${plain}"
@@ -773,7 +773,7 @@ ssl_cert_issue() {
     reloadCmd="systemctl restart x-ui || rc-service x-ui restart"
     echo -e "${green}证书续期后默认执行: ${yellow}systemctl restart x-ui || rc-service x-ui restart${plain}"
     echo -e "${green}每次申请或续期证书后都会运行这条命令。${plain}"
-    if [[ "$NONINTERACTIVE" == "1" ]]; then
+    if ! asks_questions; then
         setReloadcmd="n"
     else
         read -rp "要修改续期后执行的命令吗？（一般不用改）(y/n): " setReloadcmd
@@ -890,7 +890,19 @@ prompt_and_setup_ssl() {
     echo -e "${blue}说明：${plain}选 4 时面板是 http，登录密码明文传输，尽快补上证书。"
     if ! asks_questions; then
         local ssl_default="ip"
-        [[ "$NONINTERACTIVE" == "1" ]] && ssl_default="none"
+        if [[ "$NONINTERACTIVE" == "1" ]]; then
+            ssl_default="none"
+        elif [[ -z "${XUI_SSL_MODE:-}" ]]; then
+            local quick_domain=""
+            read -rp "有域名就输入（要先解析到这台服务器，例如 a.example.com），没有直接回车用 IP 证书: " quick_domain
+            quick_domain="${quick_domain// /}"
+            if [[ -n "$quick_domain" ]] && is_domain "$quick_domain"; then
+                XUI_DOMAIN="$quick_domain"
+                ssl_default="domain"
+            elif [[ -n "$quick_domain" ]]; then
+                echo -e "${yellow}域名格式不对（${quick_domain}），先给 IP 申请证书，之后可用 x-ui 菜单 20/21 补申请。${plain}"
+            fi
+        fi
         case "${XUI_SSL_MODE:-$ssl_default}" in
             domain) ssl_choice="1" ;;
             ip) ssl_choice="2" ;;
@@ -928,8 +940,21 @@ prompt_and_setup_ssl() {
                     SSL_HOST="${server_ip}"
                 fi
             else
-                echo -e "${red}域名证书申请失败。${plain}"
+                local failed_domain="${XUI_DOMAIN:-${SSL_ISSUED_DOMAIN:-}}"
                 SSL_HOST="${server_ip}"
+                SSL_SCHEME="http"
+                echo -e "${red}域名证书申请失败。${plain}"
+                local use_cf="n"
+                if [[ "$NONINTERACTIVE" != "1" && -n "$failed_domain" ]]; then
+                    read -rp "改用 Cloudflare DNS 方式申请吗？不需要 80 端口，要粘贴一次 CF 密钥 [默认 y]: " use_cf
+                    use_cf="${use_cf:-y}"
+                fi
+                if [[ "$use_cf" == "y" || "$use_cf" == "Y" ]] && /usr/bin/x-ui cert-cf "$failed_domain"; then
+                    SSL_HOST="$failed_domain"
+                    SSL_SCHEME="https"
+                else
+                    echo -e "${yellow}面板先用 http 打开。之后运行 x-ui 选 21 用 Cloudflare 申请域名证书。${plain}"
+                fi
             fi
             ;;
         2)

@@ -1964,11 +1964,15 @@ ssl_cert_issue() {
         ~/.acme.sh/acme.sh --set-default-ca --server letsencrypt --force
         ~/.acme.sh/acme.sh --issue -d ${domain} $(acme_listen_flag) --standalone --httpport ${WebPort} --force
         if [ $? -ne 0 ]; then
-            LOGE "证书申请失败。最常见原因：80 端口从外网连不进来（检查商家后台安全组，或商家封了 80/443）。这种情况请改用主菜单 21 的 Cloudflare DNS 方式。"
+            LOGE "证书申请失败。最常见原因：80 端口从外网连不进来（商家封了 80，或后台安全组没放行）。"
             rm -rf ~/.acme.sh/${domain} ~/.acme.sh/${domain}_ecc
+            if confirm "改用 Cloudflare DNS 方式申请吗？不需要 80 端口，要粘贴一次 CF 密钥" "y"; then
+                ssl_cert_issue_CF "${domain}"
+                return $?
+            fi
             exit 1
         else
-            LOGE "证书申请成功，正在安装..."
+            LOGI "证书申请成功，正在安装..."
         fi
     else
         LOGI "使用已有证书，正在安装..."
