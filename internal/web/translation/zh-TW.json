@@ -714,7 +714,12 @@
           "listen": "入站監聽地址",
           "custom": "自訂"
         },
-        "autoFill": "自動填入"
+        "autoFill": "自動填入",
+        "tunnelRelayOption": "tunnel（中轉 / 埠轉發）",
+        "tunnelRelayHelp": "中轉（埠轉發）：在中轉機上新增。進入這個埠的流量會原樣轉發到下方的目標，節點全程保持加密。只需填寫落地機位址和它的節點埠，這個埠會自動在防火牆放行。",
+        "relayTargetAddress": "目標位址（落地機）",
+        "relayTargetAddressPlaceholder": "落地機的 IP 或網域",
+        "relayTargetPort": "目標埠"
       },
       "info": {
         "mode": "模式",

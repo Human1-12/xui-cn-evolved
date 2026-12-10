@@ -1,6 +1,7 @@
 package service
 
 import (
+	"net"
 	"os"
 	"strconv"
 	"strings"
@@ -210,4 +211,26 @@ func (s *ServerService) CheckPorts() (*PortCheckResult, error) {
 // OpenPortsInFirewall opens the given ports for one protocol in ufw/firewalld.
 func (s *ServerService) OpenPortsInFirewall(ports []int, protocol string) string {
 	return openFirewallProtos(ports, []string{protocol})
+}
+
+// inboundFirewallProtos is empty when the host firewall is not in the path: node inbounds
+// run on another host, and loopback or unix-socket listeners are never reached from outside.
+func inboundFirewallProtos(ib *model.Inbound) []string {
+	if ib.NodeID != nil || ib.Port <= 0 || strings.HasPrefix(ib.Listen, "/") || strings.HasPrefix(ib.Listen, "@") {
+		return nil
+	}
+	if ip := net.ParseIP(ib.Listen); (ip != nil && ip.IsLoopback()) || ib.Listen == "localhost" {
+		return nil
+	}
+	return transportNames(inboundTransports(ib.Protocol, ib.StreamSettings, ib.Settings))
+}
+
+// OpenInboundFirewall lets a local inbound's port through ufw/firewalld, because the
+// installer turns ufw on and a beginner's new port would otherwise be silently blocked.
+func OpenInboundFirewall(ib *model.Inbound) string {
+	protos := inboundFirewallProtos(ib)
+	if len(protos) == 0 {
+		return ""
+	}
+	return openFirewallProtos([]int{ib.Port}, protos)
 }

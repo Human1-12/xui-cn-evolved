@@ -340,6 +340,22 @@ describe('InboundFormModal', () => {
     expect(JSON.parse(payload.settings)).not.toHaveProperty('clients');
   });
 
+  it('asks for the relay target on the basic tab when tunnel is picked', async () => {
+    renderModal();
+    chooseSelectOption('protocol', 'tunnel (relay / port forwarding)');
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    const basic = document.querySelector('[role=tabpanel][aria-hidden=false]');
+    const labels = Array.from(basic?.querySelectorAll('.ant-form-item-label label') ?? []).map(
+      (el) => (el.textContent ?? '').trim(),
+    );
+    expect(labels).toEqual(
+      expect.arrayContaining(['Target address (landing server)', 'Target port']),
+    );
+    expect(basic?.textContent).toContain('opened in the firewall automatically');
+  });
+
   it('offers the enable switch when adding an inbound but not when editing one', () => {
     renderModal();
     expect(document.getElementById('inbound-enable')).not.toBeNull();

@@ -1,21 +1,32 @@
 import { useTranslation } from 'react-i18next';
-import { Input, InputNumber, Select, Switch } from 'antd';
+import { Alert, Input, InputNumber, Select, Switch } from 'antd';
 
 import { HeaderMapEditor } from '@/components/form';
 import { FormField } from '@/components/form/rhf';
 
-export default function TunnelFields() {
+// Shown on the basic tab: a relay needs only where to forward to, so a beginner
+// never has to find the protocol tab.
+export function TunnelTargetFields() {
   const { t } = useTranslation();
   return (
     <>
+      <Alert
+        type="info"
+        showIcon
+        style={{ marginBottom: 16 }}
+        message={t('pages.inbounds.form.tunnelRelayHelp')}
+      />
       <FormField
         name={['settings', 'rewriteAddress']}
-        label={t('pages.inbounds.form.rewriteAddress')}
+        label={t('pages.inbounds.form.relayTargetAddress')}
       >
-        <Input />
+        <Input placeholder={t('pages.inbounds.form.relayTargetAddressPlaceholder')} />
       </FormField>
-      <FormField name={['settings', 'rewritePort']} label={t('pages.inbounds.form.rewritePort')}>
-        <InputNumber min={0} max={65535} />
+      <FormField
+        name={['settings', 'rewritePort']}
+        label={t('pages.inbounds.form.relayTargetPort')}
+      >
+        <InputNumber min={0} max={65535} placeholder="50001" />
       </FormField>
       <FormField
         name={['settings', 'allowedNetwork']}
@@ -29,6 +40,14 @@ export default function TunnelFields() {
           ]}
         />
       </FormField>
+    </>
+  );
+}
+
+export default function TunnelFields() {
+  const { t } = useTranslation();
+  return (
+    <>
       <FormField label={t('pages.inbounds.portMap')} name={['settings', 'portMap']}>
         <HeaderMapEditor mode="v1" />
       </FormField>

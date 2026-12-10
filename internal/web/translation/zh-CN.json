@@ -714,7 +714,12 @@
           "custom": "自定义"
         },
         "verifyPeerCertByName": "按名称验证对端证书",
-        "autoFill": "自动填充"
+        "autoFill": "自动填充",
+        "tunnelRelayOption": "tunnel（中转 / 端口转发）",
+        "tunnelRelayHelp": "中转（端口转发）：在中转机上添加。进入这个端口的流量会原样转发到下面的目标，节点全程保持加密。只需填写落地机地址和它的节点端口，这个端口会自动在防火墙放行。",
+        "relayTargetAddress": "目标地址（落地机）",
+        "relayTargetAddressPlaceholder": "落地机的 IP 或域名",
+        "relayTargetPort": "目标端口"
       },
       "info": {
         "mode": "模式",
