@@ -916,6 +916,8 @@ func (s *Server) relayUDPResponses(
 		user.Traffic.BytesDown.Add(int64(len(respPayload)))
 		s.markActive(user.Email)
 
+		// Touch before forwarding: once the client sees the response, the association must already be fresh.
+		associations.touch(assocID, association, time.Now())
 		nextPktID++
 		if err := s.sendUDPPacketFragments(ctx, conn, assocID, nextPktID, srcAddr, respPayload, sess.responseTransport); err != nil {
 			if ctx.Err() == nil {
@@ -923,7 +925,6 @@ func (s *Server) relayUDPResponses(
 			}
 			return
 		}
-		associations.touch(assocID, association, time.Now())
 	}
 }
 
