@@ -311,7 +311,9 @@
       "speedTestDesc": "Mengukur latensi serta kecepatan unduh/unggah server ini ke titik tes Cloudflare. Sekitar 25 detik dan memakai puluhan MB.",
       "speedTestStart": "Mulai tes",
       "speedTestLatency": "Latensi",
-      "speedTestServer": "Server tes"
+      "speedTestServer": "Server tes",
+      "heroSlogan": "Panel proxy gratis yang mudah dipakai",
+      "heroPowered": "Dibangun di atas Xray Core"
     },
     "inbounds": {
       "totalDownUp": "Total Terkirim/Diterima",

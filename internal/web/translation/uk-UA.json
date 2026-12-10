@@ -311,7 +311,9 @@
       "speedTestDesc": "Вимірює затримку та швидкість завантаження/вивантаження сервера до вузла Cloudflare. Близько 25 секунд, витрачає десятки МБ трафіку.",
       "speedTestStart": "Почати тест",
       "speedTestLatency": "Затримка",
-      "speedTestServer": "Сервер тесту"
+      "speedTestServer": "Сервер тесту",
+      "heroSlogan": "Безкоштовна й зрозуміла проксі-панель",
+      "heroPowered": "Створена на основі Xray Core"
     },
     "inbounds": {
       "totalDownUp": "Всього надісланих/отриманих",

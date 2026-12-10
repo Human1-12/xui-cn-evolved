@@ -373,3 +373,32 @@ body.dark .ant-drawer-body .drawer-menu .ant-menu-item-group-list {
   background-color: color-mix(in srgb, var(--ant-color-primary) 10%, transparent) !important;
   color: var(--ant-color-primary) !important;
 }
+
+/* Fresh green theme: the current page is a solid green pill, as beginners expect. */
+body.light .sider-nav .ant-menu-item-selected,
+body.light .sider-utility .ant-menu-item-selected,
+body.light .drawer-menu .ant-menu-item-selected {
+  background-color: var(--ant-color-primary) !important;
+  color: #fff !important;
+  box-shadow: 0 4px 12px rgba(0, 135, 111, 0.25);
+}
+
+body.light .sider-nav .ant-menu-item-selected .anticon,
+body.light .sider-utility .ant-menu-item-selected .anticon,
+body.light .drawer-menu .ant-menu-item-selected .anticon {
+  color: #fff !important;
+}
+
+body.light .ant-sidebar .ant-layout-sider {
+  backdrop-filter: blur(10px);
+  border-right: 1px solid rgba(0, 135, 111, 0.08);
+}
+
+.sider-brand .brand-text {
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+body.light .sider-brand .brand-text {
+  color: var(--ant-color-primary);
+}

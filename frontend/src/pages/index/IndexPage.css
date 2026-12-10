@@ -487,3 +487,52 @@
 .index-page .ip-hidden {
   filter: blur(6px);
 }
+
+.ov-hero {
+  margin-bottom: 18px;
+  padding: 26px 16px 22px;
+  border-radius: 16px;
+  text-align: center;
+  background: linear-gradient(
+    120deg,
+    rgba(178, 232, 205, 0.75),
+    rgba(231, 244, 214, 0.7) 55%,
+    rgba(246, 221, 230, 0.7)
+  );
+  box-shadow: 0 4px 18px rgba(0, 105, 85, 0.06);
+}
+
+.ov-hero-title {
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  line-height: 1.2;
+  background: linear-gradient(90deg, #00876f, #19b394 50%, #e0558a);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: 0 6px 24px rgba(224, 85, 138, 0.18);
+}
+
+.ov-hero-sub {
+  margin-top: 8px;
+  font-size: 15px;
+  color: var(--ant-color-text-secondary);
+}
+
+.ov-hero-meta {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--ant-color-text-tertiary);
+}
+
+.index-page.is-dark .ov-hero {
+  background: linear-gradient(120deg, rgba(25, 179, 148, 0.16), rgba(224, 85, 138, 0.1));
+  box-shadow: none;
+}
+
+@media (max-width: 768px) {
+  .ov-hero-title {
+    font-size: 26px;
+  }
+}

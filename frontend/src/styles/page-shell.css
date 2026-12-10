@@ -229,3 +229,17 @@ body.dark .ant-dropdown-menu-item-divider {
     padding: 8px;
   }
 }
+
+/* Fresh green theme backdrop: mint fading into a soft blush, fixed so long pages stay calm. */
+.index-page:not(.is-dark),
+.clients-page:not(.is-dark),
+.inbounds-page:not(.is-dark),
+.xray-page:not(.is-dark),
+.settings-page:not(.is-dark),
+.nodes-page:not(.is-dark),
+.groups-page:not(.is-dark),
+.api-docs-page:not(.is-dark),
+.sponsors-page:not(.is-dark) {
+  --bg-card: rgba(255, 255, 255, 0.78);
+  background: linear-gradient(135deg, #cdeedc 0%, #e2f2d9 35%, #f2ebdf 68%, #f5dde5 100%) fixed;
+}

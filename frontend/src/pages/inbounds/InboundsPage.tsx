@@ -886,7 +886,7 @@ export default function InboundsPage() {
                       onClick={openOneClick}
                       style={{
                         background:
-                          'linear-gradient(135deg, #6366f1 0%, #8b5cf6 45%, #ec4899 100%)',
+                          'linear-gradient(135deg, #00876f 0%, #19b394 55%, #5cc8a8 100%)',
                         border: 'none',
                         height: 48,
                         fontSize: 15,

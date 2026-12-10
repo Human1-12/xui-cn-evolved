@@ -203,6 +203,12 @@ export default function IndexPage() {
                 />
               ) : (
                 <div className="ov-page">
+                  <div className="ov-hero">
+                    <div className="ov-hero-title">3X-UI 中文增强版</div>
+                    <div className="ov-hero-sub">{t('pages.index.heroSlogan')}</div>
+                    <div className="ov-hero-meta">{t('pages.index.heroPowered')}</div>
+                  </div>
+
                   <OverviewActionBar
                     status={status}
                     isMobile={isMobile}

@@ -1,24 +1,30 @@
 .login-app {
-  --bg-page: #eef2ff;
-  --bg-card: rgba(255, 255, 255, 0.72);
+  --bg-page: #dcf3ea;
+  --bg-card: rgba(255, 255, 255, 0.86);
   --bg-card-solid: #ffffff;
   --color-text: rgba(0, 0, 0, 0.88);
   --color-text-subtle: rgba(0, 0, 0, 0.55);
-  --color-accent: #6366f1;
-  --color-border: rgba(255, 255, 255, 0.6);
-  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.04), 0 18px 50px rgba(99, 102, 241, 0.18);
-  --blob-1: rgba(99, 102, 241, 0.55);
-  --blob-2: rgba(236, 72, 153, 0.5);
-  --blob-3: rgba(20, 184, 166, 0.4);
-  --blob-4: rgba(251, 191, 36, 0.35);
-  --blob-5: rgba(56, 189, 248, 0.4);
-  --grid-color: rgba(99, 102, 241, 0.06);
-  --vignette: radial-gradient(ellipse at center, transparent 30%, rgba(0, 0, 0, 0.05) 100%);
+  --color-accent: #007f68;
+  --color-border: rgba(255, 255, 255, 0.7);
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.04), 0 18px 50px rgba(0, 135, 111, 0.16);
+  --blob-1: rgba(25, 179, 148, 0.35);
+  --blob-2: rgba(164, 226, 196, 0.55);
+  --blob-3: rgba(0, 135, 111, 0.22);
+  --blob-4: rgba(246, 205, 220, 0.35);
+  --blob-5: rgba(120, 210, 180, 0.35);
+  --grid-color: rgba(0, 135, 111, 0.05);
+  --vignette: radial-gradient(ellipse at center, transparent 30%, rgba(0, 60, 45, 0.04) 100%);
 
   position: relative;
   min-height: 100vh;
   overflow: hidden;
-  background: linear-gradient(135deg, #eef2ff 0%, #fdf2f8 50%, #ecfeff 100%);
+  background: linear-gradient(180deg, #e3f6ee 0%, #d6f0e6 55%, #c4e8da 100%);
+}
+
+/* Pill-shaped fields and button, the soft look of the green theme. */
+.login-app:not(.is-dark) .login-card .ant-input-affix-wrapper,
+.login-app:not(.is-dark) .login-card .ant-btn-primary {
+  border-radius: 999px;
 }
 
 .login-app.is-dark {
@@ -295,7 +301,7 @@
     135deg,
     rgba(255, 255, 255, 0.5),
     rgba(255, 255, 255, 0) 40%,
-    rgba(99, 102, 241, 0.25) 80%
+    rgba(0, 135, 111, 0.25) 80%
   );
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
@@ -310,7 +316,7 @@
     135deg,
     rgba(255, 255, 255, 0.15),
     rgba(255, 255, 255, 0) 40%,
-    rgba(59, 130, 246, 0.4) 80%
+    rgba(25, 179, 148, 0.4) 80%
   );
 }
 

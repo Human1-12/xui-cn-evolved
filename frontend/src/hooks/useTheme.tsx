@@ -3,13 +3,22 @@ import type { ReactNode } from 'react';
 import { theme as antdTheme } from 'antd';
 import type { ThemeConfig } from 'antd';
 
-const STORAGE_DARK = 'dark-mode';
+// Replaces 'dark-mode', which every load rewrote, so it cannot tell a real choice from the old default.
+const STORAGE_MODE = 'theme-mode';
 const STORAGE_ULTRA = 'isUltraDarkThemeEnabled';
 
 function readBool(key: string, fallback: boolean): boolean {
   const raw = localStorage.getItem(key);
   if (raw === null) return fallback;
   return raw === 'true';
+}
+
+function readMode(): boolean {
+  try {
+    return localStorage.getItem(STORAGE_MODE) === 'dark';
+  } catch {
+    return false;
+  }
 }
 
 function applyDom(isDark: boolean, isUltra: boolean) {
@@ -30,7 +39,7 @@ function applyDom(isDark: boolean, isUltra: boolean) {
 }
 
 // module load so the document is in the right theme before React mounts.
-const initialDark = readBool(STORAGE_DARK, true);
+const initialDark = readMode();
 const initialUltra = readBool(STORAGE_ULTRA, false);
 applyDom(initialDark, initialUltra);
 
@@ -84,7 +93,12 @@ const STATISTIC_TOKENS = {
   contentFontSize: 17,
   titleFontSize: 11,
 };
+const BRAND_GREEN = '#007f68';
 const LIGHT_CONTRAST_TOKENS = {
+  colorPrimary: BRAND_GREEN,
+  colorInfo: BRAND_GREEN,
+  colorLink: BRAND_GREEN,
+  borderRadius: 10,
   colorTextDescription: 'rgba(0, 0, 0, 0.58)',
   colorTextTertiary: 'rgba(0, 0, 0, 0.58)',
   colorTextPlaceholder: '#767676',
@@ -93,9 +107,28 @@ const LIGHT_CONTRAST_TOKENS = {
   colorSuccessText: '#237804',
 };
 const LIGHT_BUTTON_TOKENS = {
-  colorPrimary: '#0958d9',
-  colorPrimaryHover: '#2468e5',
-  colorPrimaryActive: '#073ea8',
+  colorPrimary: BRAND_GREEN,
+  colorPrimaryHover: '#006e5a',
+  colorPrimaryActive: '#00604f',
+};
+const LIGHT_MENU_TOKENS = {
+  itemBg: 'transparent',
+  itemSelectedBg: BRAND_GREEN,
+  itemSelectedColor: '#ffffff',
+  itemHoverBg: 'rgba(0, 135, 111, 0.08)',
+  itemBorderRadius: 10,
+  subMenuItemBg: 'transparent',
+};
+const LIGHT_LAYOUT_TOKENS = {
+  bodyBg: 'transparent',
+  siderBg: 'rgba(255, 255, 255, 0.86)',
+  headerBg: 'transparent',
+};
+const DARK_ACCENT_TOKENS = {
+  colorPrimary: BRAND_GREEN,
+  colorInfo: BRAND_GREEN,
+  colorLink: BRAND_GREEN,
+  borderRadius: 10,
 };
 
 // hashed:false drops the `:where(.css-<hash>)` wrapper antd puts around every
@@ -121,13 +154,15 @@ export function buildAntdThemeConfig(isDark: boolean, isUltra: boolean): ThemeCo
       components: {
         Statistic: STATISTIC_TOKENS,
         Button: LIGHT_BUTTON_TOKENS,
+        Menu: LIGHT_MENU_TOKENS,
+        Layout: LIGHT_LAYOUT_TOKENS,
       },
     };
   }
   return {
     ...SHARED_STYLE_CONFIG,
     algorithm: antdTheme.darkAlgorithm,
-    token: isUltra ? ULTRA_DARK_TOKENS : DARK_TOKENS,
+    token: { ...(isUltra ? ULTRA_DARK_TOKENS : DARK_TOKENS), ...DARK_ACCENT_TOKENS },
     components: {
       Layout: isUltra ? ULTRA_DARK_LAYOUT_TOKENS : DARK_LAYOUT_TOKENS,
       Menu: isUltra ? ULTRA_DARK_MENU_TOKENS : DARK_MENU_TOKENS,
@@ -166,7 +201,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useLayoutEffect(() => {
     applyDom(isDark, isUltra);
-    localStorage.setItem(STORAGE_DARK, String(isDark));
+    localStorage.setItem(STORAGE_MODE, isDark ? 'dark' : 'light');
     localStorage.setItem(STORAGE_ULTRA, String(isUltra));
   }, [isDark, isUltra]);
 

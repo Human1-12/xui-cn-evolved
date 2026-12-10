@@ -311,7 +311,9 @@
       "speedTestDesc": "Measures this server's latency and upload/download speed to Cloudflare's speed test endpoint. Takes about 25 seconds and uses tens of MB of traffic.",
       "speedTestStart": "Start test",
       "speedTestLatency": "Latency",
-      "speedTestServer": "Test server"
+      "speedTestServer": "Test server",
+      "heroSlogan": "A free, beginner-friendly proxy panel",
+      "heroPowered": "Built on Xray Core"
     },
     "inbounds": {
       "totalDownUp": "Total Sent/Received",

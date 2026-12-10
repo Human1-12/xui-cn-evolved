@@ -311,7 +311,9 @@
       "speedTestDesc": "測這台伺服器到 Cloudflare 測速點的延遲和上下行速度，大約 25 秒，會用掉幾十 MB 流量。",
       "speedTestStart": "開始測速",
       "speedTestLatency": "延遲",
-      "speedTestServer": "測速伺服器"
+      "speedTestServer": "測速伺服器",
+      "heroSlogan": "免費開源、新手也能用的代理面板",
+      "heroPowered": "基於 Xray Core 構建"
     },
     "inbounds": {
       "totalDownUp": "總上傳 / 下載",
