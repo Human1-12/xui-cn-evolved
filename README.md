@@ -114,11 +114,18 @@
 bash <(curl -Ls https://raw.githubusercontent.com/Human1-12/proxy-panel-3xui/main/install.sh)
 ```
 
+安装开始时选择方式：
+
+- **1. 一键安装（推荐新手）**：直接回车。自动开启 BBR 加速；开启防火墙并放行 80、443、40001-40005（面板）、50001-50005（节点）和当前 SSH 端口；面板端口用 40001；自动给服务器 IP 申请证书（80 端口被商家封了就先用 http，装完运行 `x-ui` 选 21 用 Cloudflare DNS 申请域名证书）；数据库用 SQLite。
+- **2. 自定义安装（老手）**：面板端口、防火墙、SSH 端口、数据库、证书逐项自己选。
+
+无人值守安装（`XUI_NONINTERACTIVE=1`）走一键方式，可用 `XUI_PANEL_PORT`、`XUI_SSH_PORT`、`XUI_NO_FIREWALL=1`、`XUI_SSL_MODE`（`ip`/`domain`/`none`）覆盖默认值。
+
 安装完成后：
 
 - 终端会显示访问地址、用户名和密码；
 - 安装结果同时写入 `/etc/x-ui/install-result.env`，权限为 `600`；
-- 使用 `x-ui` 打开管理菜单；
+- 使用 `x-ui` 打开中文管理菜单，每一项都写了用途（证书、防火墙、BBR、IP 限制、更新、重置密码等）；
 - 可使用 `x-ui status`、`x-ui log`、`x-ui restart`、`x-ui update` 等命令。
 
 > [!WARNING]
