@@ -2059,170 +2059,137 @@ ssl_cert_issue() {
     fi
 }
 
+# Global API Keys are cfk_-prefixed (older ones 37 hex chars); anything else is an API Token.
+cf_key_kind() {
+    if [[ "$1" == cfk_* || "$1" =~ ^[0-9a-f]{37}$ ]]; then echo global; else echo token; fi
+}
+
+acme_cf_error_hint() {
+    local out
+    out="$(cat "$1")"
+    case "$out" in
+        *"invalid domain"*) echo "Cloudflare 不认这个密钥，或域名不在这个 CF 账号里：核对密钥类型、邮箱和域名。" ;;
+        *"didn't specify a Cloudflare api key"*) echo "没收到 Cloudflare 密钥或邮箱，请重新输入。" ;;
+        *"is not a valid email address"*) echo "邮箱格式不对，要填 Cloudflare 的注册邮箱。" ;;
+        *"too many certificates"* | *rateLimited*) echo "Let's Encrypt 申请次数超限，等一段时间（通常一周内）再试。" ;;
+    esac
+}
+
+# ssl_cert_issue_CF [domain]: with a domain it asks only for the key (and email) and sets the cert on the panel.
 ssl_cert_issue_CF() {
+    local CF_Domain="${1:-}" oneshot=0
+    [[ -n "$CF_Domain" ]] && oneshot=1
     local existing_webBasePath=$(${xui_folder}/x-ui setting -show true | grep -Eo 'webBasePath: .+' | awk '{print $2}')
     local existing_port=$(${xui_folder}/x-ui setting -show true | grep -Eo 'port: .+' | awk '{print $2}')
-    LOGI "****** 使用说明 ******"
-    LOGI "用 Cloudflare DNS 验证申请证书，不需要 80 端口，准备好以下信息："
-    LOGI "1. Cloudflare API Token（推荐，只给 区域-DNS-编辑 权限），或 Global API Key + CF 注册邮箱。"
-    LOGI "2. 域名（要已托管在这个 Cloudflare 账号里）。"
-    LOGI "3. 证书申请好后会问你要不要设置给面板。"
-    LOGI "4. 证书会自动续期。"
+    LOGI "用 Cloudflare DNS 验证申请证书（不需要 80/443 端口，域名要托管在你的 Cloudflare 账号里）"
+    LOGI "密钥二选一：API Token（只给 区域-DNS-编辑 权限，推荐），或 Global API Key + CF 注册邮箱。"
+    if ((oneshot == 0)); then
+        confirm "继续吗？" "y" || {
+            show_menu
+            return
+        }
+    fi
 
-    confirm "信息都准备好了吗？继续吗？" "y"
+    if ! command -v ~/.acme.sh/acme.sh &> /dev/null; then
+        install_acme || {
+            LOGE "acme.sh 安装失败，请检查服务器能否访问 get.acme.sh。"
+            return 1
+        }
+    fi
 
-    if [ $? -eq 0 ]; then
-        # Check for acme.sh first
-        if ! command -v ~/.acme.sh/acme.sh &> /dev/null; then
-            echo "没有 acme.sh，正在安装。"
-            install_acme
-            if [ $? -ne 0 ]; then
-                LOGE "acme.sh 安装失败，请查看日志。"
-                exit 1
-            fi
-        fi
+    while [[ -z "$CF_Domain" ]]; do
+        read -rp "输入域名（例如 a.example.com）: " CF_Domain
+        CF_Domain="${CF_Domain// /}"
+    done
+    LOGI "域名: ${CF_Domain}"
 
-        CF_Domain=""
+    local cf_secret="" acme_conf="$HOME/.acme.sh/account.conf"
+    while [[ -z "$cf_secret" ]]; do
+        read -rsp "粘贴 Cloudflare 密钥（输入时不显示，粘贴后按回车）: " cf_secret
+        echo
+        cf_secret="${cf_secret//[[:space:]]/}"
+    done
+    unset CF_Token CF_Account_ID CF_Zone_ID CF_Key CF_Email
+    if [[ "$(cf_key_kind "$cf_secret")" == global ]]; then
+        LOGI "识别为 Global API Key，还需要 Cloudflare 注册邮箱。"
+        local cf_email=""
+        while [[ "$cf_email" != *@* ]]; do
+            read -rp "输入 Cloudflare 注册邮箱: " cf_email
+            cf_email="${cf_email//[[:space:]]/}"
+        done
+        # acme.sh prefers a token saved by an earlier run over CF_Key, so drop it.
+        [[ -f "$acme_conf" ]] && sed -i '/^SAVED_CF_Token=/d;/^SAVED_CF_Account_ID=/d;/^SAVED_CF_Zone_ID=/d' "$acme_conf"
+        export CF_Key="$cf_secret" CF_Email="$cf_email"
+    else
+        LOGI "识别为 API Token。"
+        [[ -f "$acme_conf" ]] && sed -i '/^SAVED_CF_Key=/d;/^SAVED_CF_Email=/d' "$acme_conf"
+        export CF_Token="$cf_secret"
+    fi
 
-        LOGD "请设置域名："
-        read -rp "输入域名: " CF_Domain
-        LOGD "域名: ${CF_Domain}"
+    local acme_log
+    acme_log="$(mktemp)"
+    ~/.acme.sh/acme.sh --set-default-ca --server letsencrypt --force > "$acme_log" 2>&1
+    LOGI "正在向 Let's Encrypt 申请证书，要等 DNS 记录生效，大约 1-3 分钟..."
+    if ! ~/.acme.sh/acme.sh --issue --dns dns_cf -d "${CF_Domain}" -d "*.${CF_Domain}" --log --force >> "$acme_log" 2>&1; then
+        local hint
+        hint="$(acme_cf_error_hint "$acme_log")"
+        LOGE "证书申请失败。${hint:-下面是 acme.sh 的原始输出（英文）：}"
+        [[ -z "$hint" ]] && tail -n 15 "$acme_log"
+        LOGE "完整日志: ~/.acme.sh/acme.sh.log"
+        rm -f "$acme_log"
+        unset CF_Token CF_Key CF_Email
+        return 1
+    fi
+    rm -f "$acme_log"
+    unset CF_Token CF_Key CF_Email
+    LOGI "证书申请成功，正在安装..."
 
-        # Cloudflare API credentials: an API Token (recommended, scoped to a
-        # single zone) or the account-wide Global API Key. acme.sh reads
-        # CF_Token for tokens, or CF_Key + CF_Email for the Global Key.
-        CF_KeyType=""
-        read -rp "用 API Token 还是 Global API Key？(t=Token / g=Global Key) [默认 t]: " CF_KeyType
-        CF_KeyType=${CF_KeyType:-t}
-        CF_GlobalKey=""
+    local certPath="/root/cert/${CF_Domain}"
+    rm -rf "${certPath}"
+    mkdir -p "${certPath}" || {
+        LOGE "创建目录失败: ${certPath}"
+        return 1
+    }
 
-        if [[ "$CF_KeyType" != "g" && "$CF_KeyType" != "G" ]]; then
-            CF_ApiToken=""
-            LOGD "请输入 API Token："
-            read -rp "输入 Token: " CF_ApiToken
-            # Cloudflare prefixes Global API Keys with cfk_; pasted as a token it fails with "invalid domain".
-            if [[ "$CF_ApiToken" == cfk_* ]] && confirm "这个密钥以 cfk_ 开头，像是 Global API Key，按 Global Key 使用吗？" "y"; then
-                CF_KeyType="g"
-                CF_GlobalKey="$CF_ApiToken"
-            fi
-        fi
-        local acme_conf="$HOME/.acme.sh/account.conf"
-        if [[ "$CF_KeyType" == "g" || "$CF_KeyType" == "G" ]]; then
-            CF_AccountEmail=""
-            if [[ -z "${CF_GlobalKey:-}" ]]; then
-                LOGD "请输入 Global API Key（CF 官网 我的个人资料 → API 令牌 → 查看 Global API Key）："
-                read -rp "输入密钥: " CF_GlobalKey
-            fi
-            LOGD "请输入 Cloudflare 注册邮箱："
-            read -rp "输入邮箱: " CF_AccountEmail
-            # acme.sh prefers a token saved by an earlier run over CF_Key, so drop it.
-            [[ -f "$acme_conf" ]] && sed -i '/^SAVED_CF_Token=/d;/^SAVED_CF_Account_ID=/d;/^SAVED_CF_Zone_ID=/d' "$acme_conf"
-            unset CF_Token CF_Account_ID CF_Zone_ID
-            export CF_Key="${CF_GlobalKey}"
-            export CF_Email="${CF_AccountEmail}"
-        else
-            [[ -f "$acme_conf" ]] && sed -i '/^SAVED_CF_Key=/d;/^SAVED_CF_Email=/d' "$acme_conf"
-            unset CF_Key CF_Email
-            export CF_Token="${CF_ApiToken}"
-        fi
-
-        # Set the default CA to Let's Encrypt
-        ~/.acme.sh/acme.sh --set-default-ca --server letsencrypt --force
-        if [ $? -ne 0 ]; then
-            LOGE "设置默认证书机构 Let's Encrypt 失败，已退出..."
-            exit 1
-        fi
-
-        # Issue the certificate using Cloudflare DNS
-        ~/.acme.sh/acme.sh --issue --dns dns_cf -d ${CF_Domain} -d *.${CF_Domain} --log --force
-        if [ $? -ne 0 ]; then
-            LOGE "证书申请失败（检查密钥、邮箱是否正确，域名是否在这个 CF 账号里），已退出..."
-            exit 1
-        else
-            LOGI "证书申请成功，正在安装..."
-        fi
-
-        # Install the certificate
-        certPath="/root/cert/${CF_Domain}"
-        if [ -d "$certPath" ]; then
-            rm -rf ${certPath}
-        fi
-
-        mkdir -p ${certPath}
-        if [ $? -ne 0 ]; then
-            LOGE "创建目录失败: ${certPath}"
-            exit 1
-        fi
-
-        reloadCmd="x-ui restart"
-
-        LOGI "证书续期后默认执行: ${yellow}x-ui restart"
-        LOGI "每次申请或续期证书后都会运行这条命令。"
-        read -rp "要修改续期后执行的命令吗？（一般不用改）(y/n): " setReloadcmd
+    local reloadCmd="x-ui restart"
+    if ((oneshot == 0)); then
+        LOGI "证书每次续期后会执行: ${reloadCmd}（重启面板加载新证书）"
+        read -rp "要修改续期后执行的命令吗？一般不用改 [默认 n]: " setReloadcmd
         if [[ "$setReloadcmd" == "y" || "$setReloadcmd" == "Y" ]]; then
             echo -e "\n${green}\t1.${plain} 预设：systemctl reload nginx ; x-ui restart（装了 nginx 时用）"
             echo -e "${green}\t2.${plain} 自己输入命令"
             echo -e "${green}\t0.${plain} 保持默认"
             read -rp "请选择: " choice
             case "$choice" in
-                1)
-                    LOGI "续期后执行: systemctl reload nginx ; x-ui restart"
-                    reloadCmd="systemctl reload nginx ; x-ui restart"
-                    ;;
+                1) reloadCmd="systemctl reload nginx ; x-ui restart" ;;
                 2)
                     LOGD "建议把 x-ui restart 放在最后，这样别的服务出错也不影响"
-                    read -rp "输入续期后执行的命令（例如 systemctl reload nginx ; x-ui restart）: " reloadCmd
-                    LOGI "续期后执行: ${reloadCmd}"
-                    ;;
-                *)
-                    LOGI "保持默认命令"
+                    read -rp "输入续期后执行的命令: " reloadCmd
                     ;;
             esac
+            LOGI "续期后执行: ${reloadCmd}"
         fi
-        ~/.acme.sh/acme.sh --installcert --force -d ${CF_Domain} -d *.${CF_Domain} \
-            --key-file ${certPath}/privkey.pem \
-            --fullchain-file ${certPath}/fullchain.pem --reloadcmd "${reloadCmd}"
+    fi
+    if ! ~/.acme.sh/acme.sh --installcert --force -d "${CF_Domain}" -d "*.${CF_Domain}" \
+        --key-file "${certPath}/privkey.pem" \
+        --fullchain-file "${certPath}/fullchain.pem" --reloadcmd "${reloadCmd}" > /dev/null 2>&1; then
+        LOGE "证书安装失败，完整日志: ~/.acme.sh/acme.sh.log"
+        return 1
+    fi
+    ~/.acme.sh/acme.sh --upgrade --auto-upgrade > /dev/null 2>&1 || LOGD "acme.sh 自动升级没开成功，不影响证书自动续期。"
+    chmod 600 "${certPath}/privkey.pem"
+    chmod 644 "${certPath}/fullchain.pem"
+    LOGI "证书已安装，到期前会自动续期："
+    LOGI "  - 证书文件: ${certPath}/fullchain.pem"
+    LOGI "  - 私钥文件: ${certPath}/privkey.pem"
 
-        if [ $? -ne 0 ]; then
-            LOGE "证书安装失败，已退出..."
-            exit 1
-        else
-            LOGI "证书安装成功，正在开启自动续期..."
-        fi
-
-        # Enable auto-update
-        ~/.acme.sh/acme.sh --upgrade --auto-upgrade
-        if [ $? -ne 0 ]; then
-            LOGE "开启自动续期失败，已退出..."
-            exit 1
-        else
-            LOGI "证书已安装并开启自动续期，详情如下："
-            ls -lah ${certPath}/*
-            chmod 600 ${certPath}/privkey.pem
-            chmod 644 ${certPath}/fullchain.pem
-        fi
-
-        # Prompt user to set panel paths after successful certificate installation
-        read -rp "把这张证书设置给面板吗？(y/n): " setPanel
-        if [[ "$setPanel" == "y" || "$setPanel" == "Y" ]]; then
-            local webCertFile="${certPath}/fullchain.pem"
-            local webKeyFile="${certPath}/privkey.pem"
-
-            if [[ -f "$webCertFile" && -f "$webKeyFile" ]]; then
-                ${xui_folder}/x-ui cert -webCert "$webCertFile" -webCertKey "$webKeyFile"
-                LOGI "已把域名 $CF_Domain 的证书设置给面板"
-                LOGI "  - 证书文件: $webCertFile"
-                LOGI "  - 私钥文件: $webKeyFile"
-                echo -e "${green}访问地址: https://${CF_Domain}:${existing_port}${existing_webBasePath}${plain}"
-                restart
-            else
-                LOGE "错误：找不到域名 $CF_Domain 的证书或私钥。"
-            fi
-        else
-            LOGI "跳过，不设置给面板。"
-        fi
+    if ((oneshot == 1)) || confirm "把这张证书设置给面板吗？" "y"; then
+        ${xui_folder}/x-ui cert -webCert "${certPath}/fullchain.pem" -webCertKey "${certPath}/privkey.pem" > /dev/null
+        LOGI "已把证书设置给面板，正在重启面板..."
+        echo -e "${green}面板访问地址: https://${CF_Domain}:${existing_port}${existing_webBasePath}${plain}"
+        if ((oneshot == 1)); then restart 0; else restart; fi
     else
-        show_menu
+        LOGI "跳过，不设置给面板。"
     fi
 }
 
@@ -3531,6 +3498,7 @@ show_usage() {
   ${blue}x-ui update-all-geofiles${plain}   更新全部 Geo 分流规则文件
   ${blue}x-ui bbr${plain}                   开启 BBR 加速
   ${blue}x-ui firewall [auto]${plain}       开启防火墙并放行常用端口（auto 表示不提问）
+  ${blue}x-ui cert-cf <域名>${plain}         用 Cloudflare 给域名申请证书并设置给面板（只问密钥）
   ${blue}x-ui migrateDB [文件]${plain}      SQLite 数据库 .db 和 .dump 互转
   ${blue}x-ui pgclient [版本]${plain}       升级 pg_dump/pg_restore 工具
   ${blue}x-ui legacy${plain}                安装指定版本
@@ -3715,6 +3683,9 @@ if [[ $# > 0 ]]; then
             ;;
         "firewall")
             install_firewall "$2"
+            ;;
+        "cert-cf")
+            check_install 0 && ssl_cert_issue_CF "$2"
             ;;
         "update")
             check_install 0 && update 0

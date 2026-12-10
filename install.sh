@@ -232,7 +232,7 @@ write_install_result() {
         printf 'XUI_DB_TYPE=%q\n' "$dbtype"
     } > "$result_file"; then
         umask "$prev_umask"
-        echo -e "${yellow}Warning: failed to write ${result_file}.${plain}" >&2
+        echo -e "${yellow}警告：写入 ${result_file} 失败。${plain}" >&2
         return 1
     fi
     umask "$prev_umask"
@@ -1320,7 +1320,7 @@ EOF
             if [[ "$db_choice" == "2" ]]; then
                 echo ""
                 echo -e "${green}面板里自带 PostgreSQL 备份和恢复：${plain}"
-                echo -e "  ${blue}${SSL_SCHEME}://${SSL_HOST}:${config_port}/${config_webBasePath}${plain} → Backup & Restore"
+                echo -e "  ${blue}${SSL_SCHEME}://${SSL_HOST}:${config_port}/${config_webBasePath}${plain} → 备份和恢复"
                 echo -e "${yellow}  备份下载 pg_dump 的 .dump 文件，恢复用 pg_restore 导回。${plain}"
             fi
 

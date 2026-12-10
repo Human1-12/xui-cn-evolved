@@ -72,8 +72,10 @@ jobs:
       - uses: actions/checkout@v7
       - name: Syntax-check the install and management scripts
         run: bash -n install.sh && bash -n x-ui.sh && bash -n update.sh
-      - name: Port helper tests
-        run: bash tests/shell/xui_port_helpers_test.sh
+      - name: Shell helper tests
+        run: |
+          bash tests/shell/xui_port_helpers_test.sh
+          bash tests/shell/xui_cf_cert_test.sh
 
   postgres-durable-first:
     runs-on: ubuntu-latest
