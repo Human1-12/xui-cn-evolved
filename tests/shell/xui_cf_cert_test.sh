@@ -32,6 +32,20 @@ expect "bad email" "$(hint 'It seems that the CF_Email=abc is not a valid email 
 expect "rate limit" "$(hint 'Error creating new order :: too many certificates already issued')" "Let's Encrypt 申请次数超限，等一段时间（通常一周内）再试。"
 expect "unknown error" "$(hint 'something else')" ""
 
+# Unattended installs (XUI_SSL_MODE=cf) have no terminal: a closed stdin must cancel, not spin forever.
+fake_home="$(mktemp -d)"
+trap 'rm -rf "$fake_home"' EXIT
+mkdir -p "$fake_home/.acme.sh"
+printf '#!/bin/sh\nexit 0\n' > "$fake_home/.acme.sh/acme.sh"
+chmod +x "$fake_home/.acme.sh/acme.sh"
+eval "$(sed -n '/^ssl_cert_issue_CF() {/,/^}/p' "$root/x-ui.sh")"
+LOGI() { :; }
+LOGE() { :; }
+LOGD() { :; }
+HOME="$fake_home" timeout 5 bash -c "$(declare -f LOGI LOGE LOGD cf_key_kind ssl_cert_issue_CF); xui_folder=/nonexistent ssl_cert_issue_CF a.example.com" < /dev/null > /dev/null 2>&1
+eof_rc=$?
+expect "closed stdin cancels instead of looping" "$eof_rc" 1
+
 if ((failures > 0)); then
     echo "$failures check(s) failed"
     exit 1

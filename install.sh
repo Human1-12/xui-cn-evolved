@@ -881,49 +881,69 @@ prompt_and_setup_ssl() {
     local ssl_choice=""
     SSL_SCHEME="https"
 
-    echo -e "${yellow}选择面板证书（让面板用 https 打开，防止密码被窃听）：${plain}"
-    echo -e "${green}1.${plain} 给域名申请（有效 90 天，自动续期，需要 80 端口）"
-    echo -e "${green}2.${plain} 给服务器 IP 申请（有效 6 天，自动续期，需要 80 端口，不用域名）"
-    echo -e "${green}3.${plain} 用已有的证书文件（自己填路径）"
-    echo -e "${green}4.${plain} 先不装证书（面板用 http，之后可在 x-ui 菜单 20/21 申请）"
-    echo -e "${blue}说明：${plain}1 和 2 需要外网能访问 80 端口；80 被商家封了就选 4，装完用 x-ui 菜单 21（Cloudflare）申请。"
-    echo -e "${blue}说明：${plain}选 4 时面板是 http，登录密码明文传输，尽快补上证书。"
+    echo -e "${yellow}面板证书：让面板用 https 打开，登录密码不会被偷看。${plain}"
     if ! asks_questions; then
         local ssl_default="ip"
         if [[ "$NONINTERACTIVE" == "1" ]]; then
             ssl_default="none"
         elif [[ -z "${XUI_SSL_MODE:-}" ]]; then
             local quick_domain=""
-            read -rp "有域名就输入（要先解析到这台服务器，例如 a.example.com），没有直接回车用 IP 证书: " quick_domain
+            read -rp "有域名就输入（要先解析到这台服务器，例如 a.example.com），没有直接回车用服务器 IP 申请: " quick_domain
             quick_domain="${quick_domain// /}"
             if [[ -n "$quick_domain" ]] && is_domain "$quick_domain"; then
                 XUI_DOMAIN="$quick_domain"
-                ssl_default="domain"
+                echo -e "${green}1.${plain} 普通方式（默认，大多数 VPS 选这个）：用 80 端口验证，不需要任何密钥"
+                echo -e "${green}2.${plain} Cloudflare 方式：80/443 端口被商家封了就选这个；域名要托管在 Cloudflare，"
+                echo -e "   要粘贴一次 CF 密钥（推荐只给“编辑区域 DNS”权限的 API Token）"
+                local cert_method=""
+                read -rp "选择证书申请方式 [默认 1]: " cert_method
+                if [[ "${cert_method// /}" == "2" ]]; then ssl_default="cf"; else ssl_default="domain"; fi
             elif [[ -n "$quick_domain" ]]; then
                 echo -e "${yellow}域名格式不对（${quick_domain}），先给 IP 申请证书，之后可用 x-ui 菜单 20/21 补申请。${plain}"
             fi
         fi
         case "${XUI_SSL_MODE:-$ssl_default}" in
-            domain) ssl_choice="1" ;;
-            ip) ssl_choice="2" ;;
-            none | "") ssl_choice="4" ;;
+            domain | cf | ip | none) ssl_choice="${XUI_SSL_MODE:-$ssl_default}" ;;
+            "") ssl_choice="none" ;;
             *)
                 echo -e "${yellow}未知的 XUI_SSL_MODE='${XUI_SSL_MODE}'，按不装证书处理（http）。${plain}"
-                ssl_choice="4"
+                ssl_choice="none"
                 ;;
         esac
     else
-        read -rp "请选择（直接回车=2，给 IP 申请）: " ssl_choice
-        ssl_choice="${ssl_choice// /}" # Trim whitespace
-
-        # Default to 2 (IP cert) if input is empty or invalid (not 1, 3 or 4)
-        if [[ "$ssl_choice" != "1" && "$ssl_choice" != "3" && "$ssl_choice" != "4" ]]; then
-            ssl_choice="2"
-        fi
+        echo -e "${green}1.${plain} 给域名申请·普通方式：大多数 VPS 选这个，需要外网能访问 80 端口（90 天，自动续期）"
+        echo -e "${green}2.${plain} 给域名申请·Cloudflare 方式：80/443 被商家封了就选这个，要粘贴一次 CF 密钥"
+        echo -e "${green}3.${plain} 给服务器 IP 申请：没有域名时用，需要 80 端口（6 天，自动续期）"
+        echo -e "${green}4.${plain} 用已有的证书文件（自己填路径）"
+        echo -e "${green}5.${plain} 先不装证书：面板用 http，登录密码明文传输，之后可用 x-ui 菜单 20/21 补申请"
+        local ssl_input=""
+        read -rp "请选择（直接回车=3，给 IP 申请）: " ssl_input
+        case "${ssl_input// /}" in
+            1) ssl_choice="domain" ;;
+            2) ssl_choice="cf" ;;
+            4) ssl_choice="files" ;;
+            5) ssl_choice="none" ;;
+            *) ssl_choice="ip" ;;
+        esac
     fi
 
     case "$ssl_choice" in
-        1)
+        cf)
+            local cf_domain="${XUI_DOMAIN// /}"
+            while [[ -z "$cf_domain" ]] || ! is_domain "$cf_domain"; do
+                read -rp "请输入域名: " cf_domain || break
+                cf_domain="${cf_domain// /}"
+            done
+            SSL_HOST="${server_ip}"
+            SSL_SCHEME="http"
+            if [[ -n "$cf_domain" ]] && /usr/bin/x-ui cert-cf "$cf_domain"; then
+                SSL_HOST="$cf_domain"
+                SSL_SCHEME="https"
+            else
+                echo -e "${yellow}Cloudflare 申请没成功，面板先用 http 打开。之后运行 x-ui 选 21 重试。${plain}"
+            fi
+            ;;
+        domain)
             # User chose Let's Encrypt domain option
             echo -e "${green}给域名申请证书...${plain}"
             if ssl_cert_issue; then
@@ -957,7 +977,7 @@ prompt_and_setup_ssl() {
                 fi
             fi
             ;;
-        2)
+        ip)
             # User chose Let's Encrypt IP certificate option
             echo -e "${green}给服务器 IP 申请证书...${plain}"
 
@@ -1002,7 +1022,7 @@ prompt_and_setup_ssl() {
                 SSL_HOST="${server_ip}"
             fi
             ;;
-        3)
+        files)
             # User chose Custom Paths (User Provided) option
             echo -e "${green}使用已有的证书文件...${plain}"
             local custom_cert=""
@@ -1062,7 +1082,7 @@ prompt_and_setup_ssl() {
 
             systemctl restart x-ui > /dev/null 2>&1 || rc-service x-ui restart > /dev/null 2>&1
             ;;
-        4)
+        none)
             echo ""
             echo -e "${red}⚠ 面板暂时不装证书（http）。${plain}"
             echo -e "${yellow}登录密码会明文传输，建议尽快用 x-ui 菜单 20 或 21 申请证书。${plain}"
