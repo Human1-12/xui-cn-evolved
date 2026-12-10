@@ -2102,14 +2102,17 @@ ssl_cert_issue_CF() {
     fi
 
     while [[ -z "$CF_Domain" ]]; do
-        read -rp "输入域名（例如 a.example.com）: " CF_Domain
+        read -rp "输入域名（例如 a.example.com）: " CF_Domain || return 1
         CF_Domain="${CF_Domain// /}"
     done
     LOGI "域名: ${CF_Domain}"
 
     local cf_secret="" acme_conf="$HOME/.acme.sh/account.conf"
     while [[ -z "$cf_secret" ]]; do
-        read -rsp "粘贴 Cloudflare 密钥（输入时不显示，粘贴后按回车）: " cf_secret
+        read -rsp "粘贴 Cloudflare 密钥（输入时不显示，粘贴后按回车）: " cf_secret || {
+            LOGE "没读到密钥（不是在终端里运行？），已取消。"
+            return 1
+        }
         echo
         cf_secret="${cf_secret//[[:space:]]/}"
     done
@@ -2118,7 +2121,7 @@ ssl_cert_issue_CF() {
         LOGI "识别为 Global API Key，还需要 Cloudflare 注册邮箱。"
         local cf_email=""
         while [[ "$cf_email" != *@* ]]; do
-            read -rp "输入 Cloudflare 注册邮箱: " cf_email
+            read -rp "输入 Cloudflare 注册邮箱: " cf_email || return 1
             cf_email="${cf_email//[[:space:]]/}"
         done
         # acme.sh prefers a token saved by an earlier run over CF_Key, so drop it.
@@ -3539,8 +3542,8 @@ ${green}════════════════════════
   ${green}18.${plain} 开机自启
   ${green}19.${plain} 取消开机自启
  ── 证书与安全 ──
-  ${green}20.${plain} 证书管理（80 端口方式）   申请/续期/吊销证书，需要外网能访问 80 端口
-  ${green}21.${plain} 申请证书（Cloudflare DNS） 80 端口被商家封了就用这个，需要 CF 密钥
+  ${green}20.${plain} 证书管理（普通方式）      大多数 VPS 用这个：申请/续期/吊销，需要 80 端口
+  ${green}21.${plain} 申请证书（Cloudflare）    80/443 被商家封了就用这个，要粘贴一次 CF 密钥
   ${green}22.${plain} IP 限制（Fail2ban）       限制一个账号同时在线的 IP 数，防止被多人共用
   ${green}23.${plain} 防火墙管理                开关防火墙、放行或删除端口
   ${green}24.${plain} SSH 转发访问面板          面板不对公网开放，只通过 SSH 隧道打开
