@@ -50,6 +50,69 @@ else
 fi
 export NONINTERACTIVE
 
+# INSTALL_MODE "quick" answers every first-install question with the defaults below;
+# "custom" asks each one. Non-interactive installs are always quick.
+INSTALL_MODE="${XUI_INSTALL_MODE:-quick}"
+
+asks_questions() {
+    [[ "$NONINTERACTIVE" != "1" && "$INSTALL_MODE" == "custom" ]]
+}
+
+choose_install_mode() {
+    [[ "$NONINTERACTIVE" == "1" ]] && return
+    echo ""
+    echo -e "${green}═══════════════════════════════════════════${plain}"
+    echo -e "${green}     选择安装方式${plain}"
+    echo -e "${green}═══════════════════════════════════════════${plain}"
+    echo -e "  ${green}1.${plain} 一键安装（推荐新手）：全部用默认值，基本不用回答问题。"
+    echo -e "     面板端口 40001、自动开 BBR 加速、自动开防火墙并放行常用端口、"
+    echo -e "     自动给服务器 IP 申请证书（面板走 https）、数据库用 SQLite。"
+    echo -e "  ${green}2.${plain} 自定义安装（老手）：面板端口、防火墙、SSH 端口、数据库、证书逐项自己选。"
+    local mode_choice=""
+    read -rp "请选择 [1]: " mode_choice
+    if [[ "${mode_choice// /}" == "2" ]]; then
+        INSTALL_MODE="custom"
+    else
+        INSTALL_MODE="quick"
+    fi
+}
+
+# default_panel_port takes the first free port of the 40001-40005 panel block.
+default_panel_port() {
+    local p
+    for p in 40001 40002 40003 40004 40005; do
+        if ! is_port_in_use "$p"; then
+            echo "$p"
+            return
+        fi
+    done
+    shuf -i 1024-62000 -n 1
+}
+
+# setup_network_defaults always turns on BBR; the firewall is on unless the
+# custom install declines it or XUI_NO_FIREWALL=1.
+setup_network_defaults() {
+    echo ""
+    echo -e "${green}开启 BBR 加速（让代理在丢包线路上更快）...${plain}"
+    /usr/bin/x-ui bbr || echo -e "${yellow}BBR 开启失败，可稍后在 x-ui 菜单里重试。${plain}"
+    if [[ "${XUI_NO_FIREWALL:-0}" == "1" ]]; then
+        echo -e "${yellow}已按 XUI_NO_FIREWALL=1 跳过防火墙。${plain}"
+        return
+    fi
+    if asks_questions; then
+        local fw_confirm=""
+        echo -e "防火墙只放行需要的端口，挡住其他扫描和攻击。"
+        read -rp "开启防火墙并放行 80、443、40001-40005、50001-50005？[Y/n]: " fw_confirm
+        if [[ "$fw_confirm" == "n" || "$fw_confirm" == "N" ]]; then
+            echo -e "${yellow}已跳过防火墙，可稍后在 x-ui 菜单里开启。${plain}"
+            return
+        fi
+        /usr/bin/x-ui firewall
+    else
+        /usr/bin/x-ui firewall auto
+    fi
+}
+
 # Simple helpers
 is_ipv4() {
     [[ "$1" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] && return 0 || return 1
@@ -136,7 +199,7 @@ gen_random_string() {
 # string byte-for-byte identical to the original `read -rp`.
 prompt_or_default() {
     local __var="$1" __prompt="$2" __default="$3" __env="${4:-$1}"
-    if [[ "$NONINTERACTIVE" == "1" ]]; then
+    if ! asks_questions; then
         printf -v "$__var" '%s' "${!__env:-$__default}"
     else
         # shellcheck disable=SC2229
@@ -825,8 +888,10 @@ prompt_and_setup_ssl() {
     echo -e "${green}4.${plain} Skip SSL (advanced — behind reverse proxy / SSH tunnel only)"
     echo -e "${blue}Note:${plain} Options 1 & 2 require port 80 open. Option 3 requires manual paths."
     echo -e "${blue}Note:${plain} Option 4 serves the panel over plain HTTP — only safe behind nginx/Caddy or an SSH tunnel."
-    if [[ "$NONINTERACTIVE" == "1" ]]; then
-        case "${XUI_SSL_MODE:-none}" in
+    if ! asks_questions; then
+        local ssl_default="ip"
+        [[ "$NONINTERACTIVE" == "1" ]] && ssl_default="none"
+        case "${XUI_SSL_MODE:-$ssl_default}" in
             domain) ssl_choice="1" ;;
             ip) ssl_choice="2" ;;
             none | "") ssl_choice="4" ;;
@@ -873,7 +938,7 @@ prompt_and_setup_ssl() {
 
             # Confirm the auto-detected IP before issuing for it: with asymmetric
             # routing / multi-WAN the echo services can return a transit address.
-            if [[ "$NONINTERACTIVE" != "1" ]]; then
+            if asks_questions; then
                 local ip_confirm=""
                 read -rp "Is ${server_ip} the correct incoming public IPv4 address for this server? [Default y]: " ip_confirm
                 if [[ -n "$ip_confirm" && "$ip_confirm" != "y" && "$ip_confirm" != "Y" ]]; then
@@ -907,6 +972,8 @@ prompt_and_setup_ssl() {
                 echo -e "${green}✓ Let's Encrypt IP certificate configured successfully${plain}"
             else
                 echo -e "${red}✗ IP certificate setup failed. Please check port 80 is open.${plain}"
+                echo -e "${yellow}面板先用 http 打开，可稍后在 x-ui 菜单里申请证书。${plain}"
+                SSL_SCHEME="http"
                 SSL_HOST="${server_ip}"
             fi
             ;;
@@ -983,7 +1050,7 @@ prompt_and_setup_ssl() {
             SSL_HOST="${server_ip}"
 
             local bind_local=""
-            if [[ "$NONINTERACTIVE" == "1" ]]; then
+            if ! asks_questions; then
                 # Cloud images must stay reachable on their public interface.
                 bind_local="n"
             else
@@ -1068,13 +1135,16 @@ config_after_install() {
             local config_port=""
 
             local db_label="SQLite (/etc/x-ui/x-ui.db)"
-            echo ""
-            echo -e "${green}═══════════════════════════════════════════${plain}"
-            echo -e "${green}     Database Selection                    ${plain}"
-            echo -e "${green}═══════════════════════════════════════════${plain}"
-            echo -e "  1) SQLite     (default — recommended for < 500 clients)"
-            echo -e "  2) PostgreSQL (recommended for high client counts / many nodes)"
-            if [[ "$NONINTERACTIVE" == "1" ]]; then
+            choose_install_mode
+            if asks_questions; then
+                echo ""
+                echo -e "${green}═══════════════════════════════════════════${plain}"
+                echo -e "${green}     选择数据库${plain}"
+                echo -e "${green}═══════════════════════════════════════════${plain}"
+                echo -e "  1) SQLite     （默认，500 个用户以内推荐，免维护）"
+                echo -e "  2) PostgreSQL （用户很多或多节点时用，需要单独的数据库服务）"
+            fi
+            if ! asks_questions; then
                 if [[ "${XUI_DB_TYPE:-sqlite}" == "postgres" ]]; then
                     db_choice="2"
                 else
@@ -1195,26 +1265,23 @@ EOF
                 fi
             fi
 
-            if [[ "$NONINTERACTIVE" == "1" ]]; then
-                if [[ -n "${XUI_PANEL_PORT:-}" ]]; then
-                    config_port="${XUI_PANEL_PORT}"
-                    echo -e "${yellow}Your Panel Port is: ${config_port}${plain}"
-                else
-                    config_port=$(shuf -i 1024-62000 -n 1)
-                    echo -e "${yellow}Generated random port: ${config_port}${plain}"
-                fi
-            else
-                read -rp "Would you like to customize the Panel Port settings? (If not, a random port will be applied) [y/n]: " config_confirm
-                if [[ "${config_confirm}" == "y" || "${config_confirm}" == "Y" ]]; then
-                    read -rp "Please set up the panel port: " config_port
-                    echo -e "${yellow}Your Panel Port is: ${config_port}${plain}"
-                else
-                    config_port=$(shuf -i 1024-62000 -n 1)
-                    echo -e "${yellow}Generated random port: ${config_port}${plain}"
-                fi
+            local default_port="${XUI_PANEL_PORT:-$(default_panel_port)}"
+            config_port="${default_port}"
+            if asks_questions; then
+                while true; do
+                    read -rp "面板端口（打开管理网页用的端口）[${default_port}]: " config_port
+                    config_port="${config_port// /}"
+                    config_port="${config_port:-$default_port}"
+                    if [[ "$config_port" =~ ^[0-9]+$ ]] && ((config_port >= 1 && config_port <= 65535)); then
+                        break
+                    fi
+                    echo -e "${red}端口要是 1-65535 之间的数字${plain}"
+                done
             fi
+            echo -e "${yellow}面板端口：${config_port}${plain}"
 
             ${xui_folder}/x-ui setting -username "${config_username}" -password "${config_password}" -port "${config_port}" -webBasePath "${config_webBasePath}"
+            setup_network_defaults
 
             echo ""
             echo -e "${green}═══════════════════════════════════════════${plain}"

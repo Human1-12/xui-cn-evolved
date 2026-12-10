@@ -50,6 +50,65 @@ is_domain() {
     [[ "$1" =~ ^([A-Za-z0-9](-*[A-Za-z0-9])*\.)+(xn--[a-z0-9]{2,}|[A-Za-z]{2,})$ ]] && return 0 || return 1
 }
 
+# Chinese IMEs type full-width digits, "，"/"、" and long dashes; turn them into
+# the "80,443,400-500" form so a port list typed in any input mode parses.
+normalize_port_list() {
+    local s="$1" d
+    local full=(０ １ ２ ３ ４ ５ ６ ７ ８ ９)
+    for d in 0 1 2 3 4 5 6 7 8 9; do
+        s="${s//${full[$d]}/$d}"
+    done
+    s="${s//，/,}"
+    s="${s//、/,}"
+    s="${s//；/,}"
+    s="${s//;/,}"
+    s="${s//　/,}"
+    s="${s// /,}"
+    s="${s//－/-}"
+    s="${s//—/-}"
+    s="${s//–/-}"
+    s="${s//～/-}"
+    s="${s//~/-}"
+    s="${s//：/-}"
+    s="${s//:/-}"
+    while [[ "$s" == *,,* ]]; do
+        s="${s//,,/,}"
+    done
+    s="${s#,}"
+    s="${s%,}"
+    echo "$s"
+}
+
+# valid_port_list accepts "80,443,400-500": every port 1-65535, ranges ascending.
+valid_port_list() {
+    local list="$1" item lo hi
+    [[ "$list" =~ ^[0-9]+(-[0-9]+)?(,[0-9]+(-[0-9]+)?)*$ ]] || return 1
+    IFS=',' read -ra items <<< "$list"
+    for item in "${items[@]}"; do
+        lo="${item%-*}"
+        hi="${item#*-}"
+        ((10#$lo >= 1 && 10#$hi <= 65535 && 10#$lo <= 10#$hi)) || return 1
+    done
+    return 0
+}
+
+# detect_ssh_ports prints every port sshd may be serving, comma-separated. The port of
+# the current SSH session is always included so enabling ufw cannot lock it out.
+detect_ssh_ports() {
+    local ports=""
+    if command -v sshd > /dev/null 2>&1; then
+        ports+=" $(sshd -T 2> /dev/null | awk 'tolower($1)=="port"{print $2}')"
+    fi
+    if command -v ss > /dev/null 2>&1; then
+        ports+=" $(ss -tlnpH 2> /dev/null | awk '/"sshd"/{n=split($4,a,":"); print a[n]}')"
+    fi
+    if [[ -n "${SSH_CONNECTION:-}" ]]; then
+        ports+=" $(awk '{print $4}' <<< "${SSH_CONNECTION}")"
+    fi
+    ports=$(tr ' ' '\n' <<< "$ports" | grep -E '^[0-9]+$' | sort -nu | paste -sd, -)
+    echo "${ports:-22}"
+}
+
 # acme.sh's standalone server binds IPv4 by default; --listen-v6 makes it
 # v6-only, which breaks HTTP-01 validation when the domain's A record points
 # at this host's IPv4 (#4994). Only force IPv6 when the host has no global
@@ -812,7 +871,8 @@ disable_bbr() {
 
 enable_bbr() {
     if [[ $(sysctl -n net.ipv4.tcp_congestion_control) == "bbr" ]] && [[ $(sysctl -n net.core.default_qdisc) =~ ^(fq|cake)$ ]]; then
-        echo -e "${green}BBR is already enabled!${plain}"
+        echo -e "${green}BBR 已经是开启状态${plain}"
+        [[ $# -gt 0 ]] && return 0
         before_show_menu
     fi
 
@@ -831,7 +891,7 @@ enable_bbr() {
         # Apply only our config file; `sysctl --system` would re-apply every
         # sysctl file on the host and surface unrelated errors from the distro's
         # own defaults (see issue #5160)
-        sysctl -p /etc/sysctl.d/99-bbr-x-ui.conf
+        sysctl -p /etc/sysctl.d/99-bbr-x-ui.conf > /dev/null
     else
         sed -i '/net.core.default_qdisc/d' /etc/sysctl.conf
         sed -i '/net.ipv4.tcp_congestion_control/d' /etc/sysctl.conf
@@ -1078,40 +1138,72 @@ firewall_menu() {
     esac
 }
 
+ensure_ufw() {
+    command -v ufw &> /dev/null && return 0
+    if ! command -v apt-get &> /dev/null; then
+        echo -e "${yellow}本系统没有 apt，无法自动安装 ufw 防火墙，已跳过。${plain}"
+        return 1
+    fi
+    echo "正在安装 ufw 防火墙..."
+    apt-get update && apt-get install -y ufw
+}
+
+# apply_default_firewall opens the SSH ports given plus the fixed set every install
+# uses, then turns ufw on. Rules are added even when ufw is already active.
+apply_default_firewall() {
+    local ssh_ports="$1" port panel_port
+    ensure_ufw || return 1
+    IFS=',' read -ra ssh_list <<< "$ssh_ports"
+    for port in "${ssh_list[@]}"; do
+        ufw allow "${port/-/:}/tcp" > /dev/null
+    done
+    ufw allow 80/tcp > /dev/null
+    ufw allow 443/tcp > /dev/null
+    ufw allow 443/udp > /dev/null
+    ufw allow 40001:40005/tcp > /dev/null
+    ufw allow 50001:50005/tcp > /dev/null
+    ufw allow 50001:50005/udp > /dev/null
+    ufw allow 2096/tcp > /dev/null
+    panel_port=$(${xui_folder}/x-ui setting -show true 2> /dev/null | grep -Eo 'port: [0-9]+' | awk '{print $2}')
+    [[ -n "$panel_port" ]] && ufw allow "${panel_port}/tcp" > /dev/null
+    ufw --force enable > /dev/null
+    echo -e "${green}防火墙已开启，已放行：SSH ${ssh_ports}、80、443(tcp/udp)、40001-40005、50001-50005(tcp/udp)、订阅 2096${panel_port:+、面板 ${panel_port}}${plain}"
+}
+
+# install_firewall asks only for the SSH port, prefilled with the detected one;
+# "auto" skips the question for the one-click install.
 install_firewall() {
-    if ! command -v ufw &> /dev/null; then
-        echo "ufw firewall is not installed. Installing now..."
-        apt-get update
-        apt-get install -y ufw
-    else
-        echo "ufw firewall is already installed"
+    local ssh_ports input
+    ssh_ports="${XUI_SSH_PORT:-$(detect_ssh_ports)}"
+    if [[ "$1" != "auto" ]]; then
+        echo -e "将开启防火墙并放行常用端口：80、443、40001-40005（面板）、50001-50005（节点）。"
+        while true; do
+            read -rp "SSH 端口 [${ssh_ports}]（直接回车确认，多个用逗号隔开）: " input
+            input=$(normalize_port_list "$input")
+            [[ -z "$input" ]] && break
+            if valid_port_list "$input"; then
+                ssh_ports="$input"
+                break
+            fi
+            echo -e "${red}端口格式不对，请重新输入，例如 22 或 22,32069${plain}"
+        done
     fi
-
-    # Check if the firewall is inactive
-    if ufw status | grep -q "Status: active"; then
-        echo "Firewall is already active"
-    else
-        echo "Activating firewall..."
-        # Open the necessary ports
-        ufw allow ssh
-        ufw allow http
-        ufw allow https
-        ufw allow 2053/tcp #webPort
-        ufw allow 2096/tcp #subport
-
-        # Enable the firewall
-        ufw --force enable
+    if ! valid_port_list "$ssh_ports"; then
+        echo -e "${red}SSH 端口 ${ssh_ports} 无效，为防止把自己锁在外面，未开启防火墙。${plain}"
+        return 1
     fi
+    apply_default_firewall "$ssh_ports"
 }
 
 open_ports() {
     # Prompt the user to enter the ports they want to open
-    read -rp "Enter the ports you want to open (e.g. 80,443,2053 or range 400-500): " ports
+    read -rp "输入要放行的端口（例如 80,443,2053 或范围 400-500）: " ports
+    ports=$(normalize_port_list "$ports")
+    echo -e "识别为：${green}${ports}${plain}"
 
-    # Check if the input is valid
-    if ! [[ $ports =~ ^([0-9]+|[0-9]+-[0-9]+)(,([0-9]+|[0-9]+-[0-9]+))*$ ]]; then
-        echo "Error: Invalid input. Please enter a comma-separated list of ports or a range of ports (e.g. 80,443,2053 or 400-500)." >&2
-        exit 1
+    if ! valid_port_list "$ports"; then
+        echo -e "${red}端口格式不对，例如 80,443,2053 或 400-500${plain}" >&2
+        return 1
     fi
 
     # Open the specified ports using ufw
@@ -1177,12 +1269,13 @@ delete_ports() {
 
     elif [[ $choice -eq 2 ]]; then
         # Deleting by ports
-        read -rp "Enter the ports you want to delete (e.g. 80,443,2053 or range 400-500): " ports
+        read -rp "输入要删除的端口（例如 80,443,2053 或范围 400-500）: " ports
+        ports=$(normalize_port_list "$ports")
+        echo -e "识别为：${green}${ports}${plain}"
 
-        # Validate the input
-        if ! [[ $ports =~ ^([0-9]+|[0-9]+-[0-9]+)(,([0-9]+|[0-9]+-[0-9]+))*$ ]]; then
-            echo "Error: Invalid input. Please enter a comma-separated list of ports or a range of ports (e.g. 80,443,2053 or 400-500)." >&2
-            exit 1
+        if ! valid_port_list "$ports"; then
+            echo -e "${red}端口格式不对，例如 80,443,2053 或 400-500${plain}" >&2
+            return 1
         fi
 
         # Split ports into an array
@@ -3603,6 +3696,12 @@ if [[ $# > 0 ]]; then
             ;;
         "setup-fail2ban")
             setup_fail2ban_iplimit
+            ;;
+        "bbr")
+            enable_bbr 0
+            ;;
+        "firewall")
+            install_firewall "$2"
             ;;
         "update")
             check_install 0 && update 0
