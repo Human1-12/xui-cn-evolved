@@ -13,6 +13,8 @@ import {
   FileTextOutlined,
   PoweroffOutlined,
   ReloadOutlined,
+  SafetyCertificateOutlined,
+  ThunderboltOutlined,
 } from '@ant-design/icons';
 
 import { formatPanelVersion } from '@/lib/panel-version';
@@ -36,6 +38,8 @@ interface OverviewActionBarProps {
   onOpenXrayMetrics: () => void;
   onOpenPanelUpdate: () => void;
   onOpenVersionSwitch: () => void;
+  onOpenPortCheck: () => void;
+  onOpenSpeedTest: () => void;
 }
 
 interface BarAction {
@@ -70,6 +74,8 @@ export default function OverviewActionBar({
   onOpenXrayMetrics,
   onOpenPanelUpdate,
   onOpenVersionSwitch,
+  onOpenPortCheck,
+  onOpenSpeedTest,
 }: OverviewActionBarProps) {
   const { t } = useTranslation();
   const stateText = t(XRAY_STATE_KEYS[status.xray.state] ?? 'pages.index.xrayStatusUnknown');
@@ -93,7 +99,12 @@ export default function OverviewActionBar({
       },
     ],
     [
-      { key: 'logs', icon: <BarsOutlined />, text: t('pages.index.logs'), onClick: onOpenLogs },
+      {
+        key: 'logs',
+        icon: <BarsOutlined />,
+        text: t('pages.index.logs'),
+        onClick: onOpenLogs,
+      },
       ...(accessLogEnable
         ? [
             {
@@ -139,6 +150,20 @@ export default function OverviewActionBar({
         icon: <ArrowUpOutlined />,
         text: t('pages.index.xrayMetricsTitle'),
         onClick: onOpenXrayMetrics,
+      },
+    ],
+    [
+      {
+        key: 'portCheck',
+        icon: <SafetyCertificateOutlined />,
+        text: t('pages.index.portCheck'),
+        onClick: onOpenPortCheck,
+      },
+      {
+        key: 'speedTest',
+        icon: <ThunderboltOutlined />,
+        text: t('pages.index.speedTest'),
+        onClick: onOpenSpeedTest,
       },
     ],
   ];

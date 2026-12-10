@@ -1035,6 +1035,33 @@ export const EXAMPLES: Record<string, unknown> = {
     "tag": "inbound-51820",
     "up": 1048576
   },
+  "PortCheckItem": {
+    "firewall": "allowed",
+    "kind": "inbound",
+    "listening": true,
+    "name": "vless-reality",
+    "port": 443,
+    "protocols": [
+      "tcp",
+      "udp"
+    ]
+  },
+  "PortCheckResult": {
+    "firewallBackend": "ufw",
+    "items": [
+      {
+        "firewall": "allowed",
+        "kind": "inbound",
+        "listening": true,
+        "name": "vless-reality",
+        "port": 443,
+        "protocols": [
+          "tcp",
+          "udp"
+        ]
+      }
+    ]
+  },
   "PortForwardRelayRequest": {
     "directRemark": "direct",
     "dropDirect": false,
@@ -1054,6 +1081,13 @@ export const EXAMPLES: Record<string, unknown> = {
     "relayAddress": "relay.example.com",
     "relayInboundId": 12,
     "relayPort": 30001
+  },
+  "PortOpenRequest": {
+    "ports": [
+      50001,
+      50002
+    ],
+    "protocol": "tcp"
   },
   "ProbeResultUI": {
     "cpuPct": 12.5,
@@ -1135,6 +1169,12 @@ export const EXAMPLES: Record<string, unknown> = {
     "id": 0,
     "key": "",
     "value": ""
+  },
+  "SpeedTestResult": {
+    "downloadMbps": 864.1,
+    "latencyMs": 12.4,
+    "server": "speed.cloudflare.com",
+    "uploadMbps": 412.7
   },
   "Sponsor": {
     "enable": true,

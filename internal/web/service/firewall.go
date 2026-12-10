@@ -82,6 +82,14 @@ func detectFirewallBackend() firewallBackend {
 // openFirewallPorts is best-effort and idempotent: failures land in the returned summary,
 // never in an error, because a firewall problem must not fail node creation.
 func openFirewallPorts(ports []int, alsoUDP bool) string {
+	protos := []string{"tcp"}
+	if alsoUDP {
+		protos = append(protos, "udp")
+	}
+	return openFirewallProtos(ports, protos)
+}
+
+func openFirewallProtos(ports []int, protos []string) string {
 	if len(ports) == 0 {
 		return ""
 	}
@@ -93,11 +101,6 @@ func openFirewallPorts(ports []int, alsoUDP bool) string {
 		msg := "no managed firewall (ufw/firewalld) active; skipped — ensure your cloud security group allows the new ports"
 		logger.Info("one-click firewall:", msg)
 		return msg
-	}
-
-	protos := []string{"tcp"}
-	if alsoUDP {
-		protos = append(protos, "udp")
 	}
 
 	opened := 0

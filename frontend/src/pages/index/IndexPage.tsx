@@ -35,6 +35,8 @@ const JsonEditor = lazy(() => import('@/components/form/JsonEditor'));
 const PanelUpdateModal = lazy(() => import('./PanelUpdateModal'));
 const LogModal = lazy(() => import('./LogModal'));
 const BackupModal = lazy(() => import('./BackupModal'));
+const PortCheckModal = lazy(() => import('./PortCheckModal'));
+const SpeedTestModal = lazy(() => import('./SpeedTestModal'));
 const SystemHistoryModal = lazy(() => import('./SystemHistoryModal'));
 const XrayMetricsModal = lazy(() => import('./XrayMetricsModal'));
 const XrayLogModal = lazy(() => import('./XrayLogModal'));
@@ -65,6 +67,8 @@ export default function IndexPage() {
   const [showIp, setShowIp] = useState(false);
   const [logsOpen, setLogsOpen] = useState(false);
   const [backupOpen, setBackupOpen] = useState(false);
+  const [portCheckOpen, setPortCheckOpen] = useState(false);
+  const [speedTestOpen, setSpeedTestOpen] = useState(false);
   const [panelUpdateOpen, setPanelUpdateOpen] = useState(false);
   const [sysHistoryOpen, setSysHistoryOpen] = useState(false);
   const [xrayMetricsOpen, setXrayMetricsOpen] = useState(false);
@@ -113,7 +117,9 @@ export default function IndexPage() {
   }, [refresh]);
 
   async function handleChannelChange(dev: boolean) {
-    const res = await HttpUtil.post('/panel/api/server/setUpdateChannel', { dev });
+    const res = await HttpUtil.post('/panel/api/server/setUpdateChannel', {
+      dev,
+    });
     if (!res?.success) return;
     setDevChannelEnable(dev);
     const msg = await HttpUtil.get<PanelUpdateInfo>('/panel/api/server/getPanelUpdateInfo');
@@ -161,7 +167,10 @@ export default function IndexPage() {
       };
     const warm = items.filter((i) => i.value >= USAGE_WARN_PERCENT);
     if (warm.length)
-      return { text: t('pages.index.healthWarm', { list: list(warm) }), color: USAGE_WARN_COLOR };
+      return {
+        text: t('pages.index.healthWarm', { list: list(warm) }),
+        color: USAGE_WARN_COLOR,
+      };
     return null;
   }, [status, t]);
 
@@ -208,6 +217,8 @@ export default function IndexPage() {
                     onOpenAmneziaWGLogs={() => setAmneziawgLogsOpen(true)}
                     onOpenConfig={openConfig}
                     onOpenBackup={() => setBackupOpen(true)}
+                    onOpenPortCheck={() => setPortCheckOpen(true)}
+                    onOpenSpeedTest={() => setSpeedTestOpen(true)}
                     onOpenSystemHistory={() => setSysHistoryOpen(true)}
                     onOpenXrayMetrics={() => setXrayMetricsOpen(true)}
                     onOpenPanelUpdate={() => setPanelUpdateOpen(true)}
@@ -320,6 +331,12 @@ export default function IndexPage() {
             onClose={() => setBackupOpen(false)}
             onBusy={setBusy}
           />
+        </LazyMount>
+        <LazyMount when={portCheckOpen}>
+          <PortCheckModal open={portCheckOpen} onClose={() => setPortCheckOpen(false)} />
+        </LazyMount>
+        <LazyMount when={speedTestOpen}>
+          <SpeedTestModal open={speedTestOpen} onClose={() => setSpeedTestOpen(false)} />
         </LazyMount>
         <LazyMount when={sysHistoryOpen}>
           <SystemHistoryModal

@@ -952,6 +952,20 @@ export interface PeerActivity {
   up: number;
 }
 
+export interface PortCheckItem {
+  firewall: string;
+  kind: string;
+  listening: boolean;
+  name: string;
+  port: number;
+  protocols: string[];
+}
+
+export interface PortCheckResult {
+  firewallBackend: string;
+  items: PortCheckItem[];
+}
+
 export interface PortForwardRelayRequest {
   directRemark: string;
   dropDirect: boolean;
@@ -972,6 +986,11 @@ export interface PortForwardRelayResult {
   relayAddress: string;
   relayInboundId: number;
   relayPort: number;
+}
+
+export interface PortOpenRequest {
+  ports: number[];
+  protocol: string;
 }
 
 export interface ProbeResultUI {
@@ -1055,6 +1074,13 @@ export interface Setting {
   id: number;
   key: string;
   value: string;
+}
+
+export interface SpeedTestResult {
+  downloadMbps: number;
+  latencyMs: number;
+  server: string;
+  uploadMbps: number;
 }
 
 export interface Sponsor {

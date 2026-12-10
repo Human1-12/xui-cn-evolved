@@ -66,6 +66,7 @@ func (a *ServerController) initRouter(g *gin.RouterGroup) {
 	g.GET("/getNewVlessEnc", a.getNewVlessEnc)
 	g.GET("/clientIps", a.getClientIps)
 	g.GET("/fail2banStatus", a.getFail2banStatus)
+	g.GET("/portCheck", a.portCheck)
 
 	g.POST("/stopXrayService", a.stopXrayService)
 	g.POST("/restartXrayService", a.restartXrayService)
@@ -84,6 +85,8 @@ func (a *ServerController) initRouter(g *gin.RouterGroup) {
 	g.POST("/scanRealityTarget", a.scanRealityTarget)
 	g.POST("/scanRealityTargets", a.scanRealityTargets)
 	g.POST("/clientIps", a.setClientIps)
+	g.POST("/portCheck/open", a.openCheckedPorts)
+	g.POST("/speedtest", a.speedTest)
 }
 
 // startTask registers the @2s ticker that refreshes server status, samples
@@ -112,6 +115,33 @@ func (a *ServerController) status(c *gin.Context) { jsonObj(c, a.serverService.C
 
 func (a *ServerController) getFail2banStatus(c *gin.Context) {
 	jsonObj(c, a.serverService.GetFail2banStatus(), nil)
+}
+
+func (a *ServerController) portCheck(c *gin.Context) {
+	res, err := a.serverService.CheckPorts()
+	jsonObj(c, res, err)
+}
+
+func (a *ServerController) openCheckedPorts(c *gin.Context) {
+	var req service.PortOpenRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		jsonMsg(c, "invalid request", err)
+		return
+	}
+	if len(req.Ports) == 0 || slices.ContainsFunc(req.Ports, func(p int) bool { return p < 1 || p > 65535 }) {
+		jsonMsg(c, "invalid request", errors.New("ports must be 1-65535"))
+		return
+	}
+	if req.Protocol != "tcp" && req.Protocol != "udp" {
+		jsonMsg(c, "invalid request", errors.New("protocol must be tcp or udp"))
+		return
+	}
+	jsonObj(c, a.serverService.OpenPortsInFirewall(req.Ports, req.Protocol), nil)
+}
+
+func (a *ServerController) speedTest(c *gin.Context) {
+	res, err := a.serverService.RunSpeedTest(c.Request.Context())
+	jsonObj(c, res, err)
 }
 
 func parseHistoryBucket(c *gin.Context) (int, bool) {

@@ -112,6 +112,10 @@ func run(root, outDir string) error {
 				"HwidSlotStatus",
 				"PortForwardRelayRequest",
 				"PortForwardRelayResult",
+				"PortCheckItem",
+				"PortCheckResult",
+				"PortOpenRequest",
+				"SpeedTestResult",
 			),
 		},
 		{
