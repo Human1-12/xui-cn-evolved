@@ -311,7 +311,9 @@
       "speedTestDesc": "このサーバーから Cloudflare の測定地点までの遅延と上り/下り速度を測ります。約 25 秒、数十 MB の通信を使います。",
       "speedTestStart": "テスト開始",
       "speedTestLatency": "遅延",
-      "speedTestServer": "測定サーバー"
+      "speedTestServer": "測定サーバー",
+      "heroSlogan": "無料・初心者にもやさしいプロキシパネル",
+      "heroPowered": "Xray Core をベースに構築"
     },
     "inbounds": {
       "totalDownUp": "総アップロード / ダウンロード",

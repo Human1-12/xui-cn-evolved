@@ -311,7 +311,9 @@
       "speedTestDesc": "Bu sunucunun Cloudflare test noktasına gecikmesini ve indirme/yükleme hızını ölçer. Yaklaşık 25 saniye sürer ve onlarca MB trafik kullanır.",
       "speedTestStart": "Testi başlat",
       "speedTestLatency": "Gecikme",
-      "speedTestServer": "Test sunucusu"
+      "speedTestServer": "Test sunucusu",
+      "heroSlogan": "Ücretsiz ve kolay kullanılan proxy paneli",
+      "heroPowered": "Xray Core üzerine kurulu"
     },
     "inbounds": {
       "totalDownUp": "Toplam Gönderilen/Alınan",

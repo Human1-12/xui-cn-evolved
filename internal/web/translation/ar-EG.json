@@ -311,7 +311,9 @@
       "speedTestDesc": "يقيس زمن الاستجابة وسرعة التنزيل والرفع من هذا الخادم إلى نقطة اختبار Cloudflare. يستغرق نحو 25 ثانية ويستهلك عشرات الميغابايت.",
       "speedTestStart": "بدء الاختبار",
       "speedTestLatency": "زمن الاستجابة",
-      "speedTestServer": "خادم الاختبار"
+      "speedTestServer": "خادم الاختبار",
+      "heroSlogan": "لوحة بروكسي مجانية وسهلة الاستخدام",
+      "heroPowered": "مبنية على Xray Core"
     },
     "inbounds": {
       "totalDownUp": "إجمالي المرسل/المستقبل",

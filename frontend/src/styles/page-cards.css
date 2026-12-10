@@ -132,3 +132,18 @@
 .hosts-page .ant-card .ant-card-actions {
   background: transparent;
 }
+
+.index-page:not(.is-dark) .ant-card,
+.clients-page:not(.is-dark) .ant-card,
+.inbounds-page:not(.is-dark) .ant-card,
+.xray-page:not(.is-dark) .ant-card,
+.settings-page:not(.is-dark) .ant-card,
+.nodes-page:not(.is-dark) .ant-card,
+.groups-page:not(.is-dark) .ant-card,
+.api-docs-page:not(.is-dark) .ant-card {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(8px);
+  border-color: rgba(255, 255, 255, 0.6);
+  border-radius: 14px;
+  box-shadow: 0 4px 18px rgba(0, 105, 85, 0.06);
+}

@@ -311,7 +311,9 @@
       "speedTestDesc": "تأخیر و سرعت دانلود/آپلود این سرور تا نقطه تست Cloudflare را اندازه می‌گیرد. حدود ۲۵ ثانیه طول می‌کشد و ده‌ها مگابایت ترافیک مصرف می‌کند.",
       "speedTestStart": "شروع تست",
       "speedTestLatency": "تأخیر",
-      "speedTestServer": "سرور تست"
+      "speedTestServer": "سرور تست",
+      "heroSlogan": "پنل پراکسی رایگان و ساده",
+      "heroPowered": "ساخته‌شده بر پایه Xray Core"
     },
     "inbounds": {
       "totalDownUp": "دریافت/ارسال کل",

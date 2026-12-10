@@ -311,7 +311,9 @@
       "speedTestDesc": "Mede a latência e a velocidade de download/upload deste servidor até o ponto de teste da Cloudflare. Leva cerca de 25 segundos e usa dezenas de MB.",
       "speedTestStart": "Iniciar teste",
       "speedTestLatency": "Latência",
-      "speedTestServer": "Servidor de teste"
+      "speedTestServer": "Servidor de teste",
+      "heroSlogan": "Um painel de proxy gratuito e fácil de usar",
+      "heroPowered": "Construído sobre o Xray Core"
     },
     "inbounds": {
       "totalDownUp": "Total Enviado/Recebido",
