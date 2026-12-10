@@ -1013,6 +1013,22 @@ export const PeerActivitySchema = z.object({
 });
 export type PeerActivity = z.infer<typeof PeerActivitySchema>;
 
+export const PortCheckItemSchema = z.object({
+  firewall: z.string(),
+  kind: z.string(),
+  listening: z.boolean(),
+  name: z.string(),
+  port: z.number().int(),
+  protocols: z.array(z.string()),
+});
+export type PortCheckItem = z.infer<typeof PortCheckItemSchema>;
+
+export const PortCheckResultSchema = z.object({
+  firewallBackend: z.string(),
+  items: z.array(z.lazy(() => PortCheckItemSchema)),
+});
+export type PortCheckResult = z.infer<typeof PortCheckResultSchema>;
+
 export const PortForwardRelayRequestSchema = z.object({
   directRemark: z.string(),
   dropDirect: z.boolean(),
@@ -1036,6 +1052,12 @@ export const PortForwardRelayResultSchema = z.object({
   relayPort: z.number().int(),
 });
 export type PortForwardRelayResult = z.infer<typeof PortForwardRelayResultSchema>;
+
+export const PortOpenRequestSchema = z.object({
+  ports: z.array(z.number().int()),
+  protocol: z.enum(['tcp', 'udp']),
+});
+export type PortOpenRequest = z.infer<typeof PortOpenRequestSchema>;
 
 export const ProbeResultUISchema = z.object({
   cpuPct: z.number(),
@@ -1123,6 +1145,14 @@ export const SettingSchema = z.object({
   value: z.string(),
 });
 export type Setting = z.infer<typeof SettingSchema>;
+
+export const SpeedTestResultSchema = z.object({
+  downloadMbps: z.number(),
+  latencyMs: z.number(),
+  server: z.string(),
+  uploadMbps: z.number(),
+});
+export type SpeedTestResult = z.infer<typeof SpeedTestResultSchema>;
 
 export const SponsorSchema = z.object({
   enable: z.boolean().nullable().optional(),

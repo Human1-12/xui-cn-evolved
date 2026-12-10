@@ -478,6 +478,30 @@ export const sections: readonly Section[] = [
       },
       {
         method: 'GET',
+        path: '/panel/api/server/portCheck',
+        summary:
+          'Lists the panel port, the subscription port and every inbound port served by this host, with whether something listens on it and whether ufw/firewalld lets it in.',
+        description:
+          'Inbounds that run on a node are skipped. firewall is allowed, blocked, or none when no ufw/firewalld is active. Whether the provider security group passes a port cannot be seen from the host.',
+        responseSchema: 'PortCheckResult',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/server/portCheck/open',
+        summary:
+          'Opens the given ports in ufw/firewalld for one protocol (tcp or udp) and returns a one-line summary.',
+        body: '{\n  "ports": [50001, 50002],\n  "protocol": "tcp"\n}',
+        response: '{\n  "success": true,\n  "obj": "ufw: opened 2 rule(s) across 2 port(s)"\n}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/server/speedtest',
+        summary:
+          "Measures this host's latency, download and upload speed against speed.cloudflare.com. Each transfer leg stops after 10 seconds; one run at a time.",
+        responseSchema: 'SpeedTestResult',
+      },
+      {
+        method: 'GET',
         path: '/panel/api/server/cpuHistory/:bucket',
         summary:
           'Legacy: aggregated CPU history. Use /history/cpu/:bucket instead — same data with a uniform {t, v} shape.',

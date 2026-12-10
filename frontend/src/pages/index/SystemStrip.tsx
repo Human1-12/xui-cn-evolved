@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Card, Tooltip } from 'antd';
 import {
   ClockCircleOutlined,
+  DashboardOutlined,
   DatabaseOutlined,
   EyeInvisibleOutlined,
   EyeOutlined,
@@ -59,6 +60,21 @@ export default function SystemStrip({ status, showIp, onToggleIp }: SystemStripP
               <div className="ov-strip-sub">{t('pages.index.threads')}</div>
               <div className="ov-strip-value">{status.appStats.threads}</div>
             </div>
+          </div>
+        </div>
+
+        <div className="ov-strip-cell">
+          <div className="ov-kicker ov-kicker-icon">
+            <DashboardOutlined />
+            {t('pages.index.systemLoad')}
+          </div>
+          <div className="ov-strip-split">
+            {(['1m', '5m', '15m'] as const).map((label, i) => (
+              <div key={label}>
+                <div className="ov-strip-sub">{label}</div>
+                <div className="ov-strip-value">{status.loads[i] ?? 0}</div>
+              </div>
+            ))}
           </div>
         </div>
 

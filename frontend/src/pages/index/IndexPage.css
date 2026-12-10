@@ -397,17 +397,19 @@
 /* — system strip — */
 
 /* tracks follow SystemStrip's cell order:
-   uptime (xray | os) · panel (memory | threads) · ip addresses */
+   uptime (xray | os) · panel (memory | threads) · load (1m 5m 15m) · ip addresses */
 .ov-strip-grid {
   display: grid;
-  grid-template-columns: minmax(max-content, 1.2fr) minmax(max-content, 1.2fr) minmax(0, 1.6fr);
+  grid-template-columns:
+    minmax(max-content, 1.2fr) minmax(max-content, 1.2fr) minmax(max-content, 1.2fr)
+    minmax(0, 1.6fr);
   gap: 16px;
   padding: var(--ov-pad);
 }
 
 @media (max-width: 1439px) {
   .ov-strip-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

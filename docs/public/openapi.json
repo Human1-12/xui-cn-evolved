@@ -4198,6 +4198,71 @@
         ],
         "type": "object"
       },
+      "PortCheckItem": {
+        "description": "PortCheckItem is one port the panel expects to be reachable, with what this host can tell\nabout it. Whether the provider's security group passes it is invisible from here.",
+        "properties": {
+          "firewall": {
+            "description": "Firewall is allowed, blocked, or none when no ufw/firewalld is active.",
+            "example": "allowed",
+            "type": "string"
+          },
+          "kind": {
+            "example": "inbound",
+            "type": "string"
+          },
+          "listening": {
+            "example": true,
+            "type": "boolean"
+          },
+          "name": {
+            "example": "vless-reality",
+            "type": "string"
+          },
+          "port": {
+            "example": 443,
+            "type": "integer"
+          },
+          "protocols": {
+            "example": [
+              "tcp",
+              "udp"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "firewall",
+          "kind",
+          "listening",
+          "name",
+          "port",
+          "protocols"
+        ],
+        "type": "object"
+      },
+      "PortCheckResult": {
+        "description": "PortCheckResult lists the panel, subscription and local inbound ports.",
+        "properties": {
+          "firewallBackend": {
+            "example": "ufw",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PortCheckItem"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "firewallBackend",
+          "items"
+        ],
+        "type": "object"
+      },
       "PortForwardRelayRequest": {
         "description": "PortForwardRelayRequest turns an existing inbound (the landing) into a relayed line:\na tunnel inbound on the relay machine forwards its port to the landing's port.",
         "properties": {
@@ -4297,6 +4362,34 @@
           "relayAddress",
           "relayInboundId",
           "relayPort"
+        ],
+        "type": "object"
+      },
+      "PortOpenRequest": {
+        "description": "PortOpenRequest opens ports the check found blocked, for one protocol.",
+        "properties": {
+          "ports": {
+            "example": [
+              50001,
+              50002
+            ],
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "protocol": {
+            "enum": [
+              "tcp",
+              "udp"
+            ],
+            "example": "tcp",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ports",
+          "protocol"
         ],
         "type": "object"
       },
@@ -4633,6 +4726,34 @@
           "id",
           "key",
           "value"
+        ],
+        "type": "object"
+      },
+      "SpeedTestResult": {
+        "description": "SpeedTestResult is the host's own bandwidth to Cloudflare's public speed test endpoint.",
+        "properties": {
+          "downloadMbps": {
+            "example": 864.1,
+            "type": "number"
+          },
+          "latencyMs": {
+            "example": 12.4,
+            "type": "number"
+          },
+          "server": {
+            "example": "speed.cloudflare.com",
+            "type": "string"
+          },
+          "uploadMbps": {
+            "example": 412.7,
+            "type": "number"
+          }
+        },
+        "required": [
+          "downloadMbps",
+          "latencyMs",
+          "server",
+          "uploadMbps"
         ],
         "type": "object"
       },
@@ -6545,6 +6666,150 @@
                     "installed": true,
                     "usable": true,
                     "windows": false
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/server/portCheck": {
+      "get": {
+        "tags": [
+          "Server"
+        ],
+        "summary": "Lists the panel port, the subscription port and every inbound port served by this host, with whether something listens on it and whether ufw/firewalld lets it in.",
+        "operationId": "get_panel_api_server_portCheck",
+        "description": "Inbounds that run on a node are skipped. firewall is allowed, blocked, or none when no ufw/firewalld is active. Whether the provider security group passes a port cannot be seen from the host.",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/PortCheckResult"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "firewallBackend": "ufw",
+                    "items": [
+                      {
+                        "firewall": "allowed",
+                        "kind": "inbound",
+                        "listening": true,
+                        "name": "vless-reality",
+                        "port": 443,
+                        "protocols": [
+                          "tcp",
+                          "udp"
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/server/portCheck/open": {
+      "post": {
+        "tags": [
+          "Server"
+        ],
+        "summary": "Opens the given ports in ufw/firewalld for one protocol (tcp or udp) and returns a one-line summary.",
+        "operationId": "post_panel_api_server_portCheck_open",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "ports": [
+                  50001,
+                  50002
+                ],
+                "protocol": "tcp"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": "ufw: opened 2 rule(s) across 2 port(s)"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/server/speedtest": {
+      "post": {
+        "tags": [
+          "Server"
+        ],
+        "summary": "Measures this host's latency, download and upload speed against speed.cloudflare.com. Each transfer leg stops after 10 seconds; one run at a time.",
+        "operationId": "post_panel_api_server_speedtest",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/SpeedTestResult"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "downloadMbps": 864.1,
+                    "latencyMs": 12.4,
+                    "server": "speed.cloudflare.com",
+                    "uploadMbps": 412.7
                   }
                 }
               }

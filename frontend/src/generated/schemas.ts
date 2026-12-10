@@ -4172,6 +4172,71 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "PortCheckItem": {
+    "description": "PortCheckItem is one port the panel expects to be reachable, with what this host can tell\nabout it. Whether the provider's security group passes it is invisible from here.",
+    "properties": {
+      "firewall": {
+        "description": "Firewall is allowed, blocked, or none when no ufw/firewalld is active.",
+        "example": "allowed",
+        "type": "string"
+      },
+      "kind": {
+        "example": "inbound",
+        "type": "string"
+      },
+      "listening": {
+        "example": true,
+        "type": "boolean"
+      },
+      "name": {
+        "example": "vless-reality",
+        "type": "string"
+      },
+      "port": {
+        "example": 443,
+        "type": "integer"
+      },
+      "protocols": {
+        "example": [
+          "tcp",
+          "udp"
+        ],
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "firewall",
+      "kind",
+      "listening",
+      "name",
+      "port",
+      "protocols"
+    ],
+    "type": "object"
+  },
+  "PortCheckResult": {
+    "description": "PortCheckResult lists the panel, subscription and local inbound ports.",
+    "properties": {
+      "firewallBackend": {
+        "example": "ufw",
+        "type": "string"
+      },
+      "items": {
+        "items": {
+          "$ref": "#/components/schemas/PortCheckItem"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "firewallBackend",
+      "items"
+    ],
+    "type": "object"
+  },
   "PortForwardRelayRequest": {
     "description": "PortForwardRelayRequest turns an existing inbound (the landing) into a relayed line:\na tunnel inbound on the relay machine forwards its port to the landing's port.",
     "properties": {
@@ -4271,6 +4336,34 @@ export const SCHEMAS: Record<string, unknown> = {
       "relayAddress",
       "relayInboundId",
       "relayPort"
+    ],
+    "type": "object"
+  },
+  "PortOpenRequest": {
+    "description": "PortOpenRequest opens ports the check found blocked, for one protocol.",
+    "properties": {
+      "ports": {
+        "example": [
+          50001,
+          50002
+        ],
+        "items": {
+          "type": "integer"
+        },
+        "type": "array"
+      },
+      "protocol": {
+        "enum": [
+          "tcp",
+          "udp"
+        ],
+        "example": "tcp",
+        "type": "string"
+      }
+    },
+    "required": [
+      "ports",
+      "protocol"
     ],
     "type": "object"
   },
@@ -4607,6 +4700,34 @@ export const SCHEMAS: Record<string, unknown> = {
       "id",
       "key",
       "value"
+    ],
+    "type": "object"
+  },
+  "SpeedTestResult": {
+    "description": "SpeedTestResult is the host's own bandwidth to Cloudflare's public speed test endpoint.",
+    "properties": {
+      "downloadMbps": {
+        "example": 864.1,
+        "type": "number"
+      },
+      "latencyMs": {
+        "example": 12.4,
+        "type": "number"
+      },
+      "server": {
+        "example": "speed.cloudflare.com",
+        "type": "string"
+      },
+      "uploadMbps": {
+        "example": 412.7,
+        "type": "number"
+      }
+    },
+    "required": [
+      "downloadMbps",
+      "latencyMs",
+      "server",
+      "uploadMbps"
     ],
     "type": "object"
   },
