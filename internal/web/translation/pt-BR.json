@@ -714,7 +714,12 @@
           "listen": "Endereço de escuta do inbound",
           "custom": "Personalizada"
         },
-        "autoFill": "Preenchimento automático"
+        "autoFill": "Preenchimento automático",
+        "tunnelRelayOption": "tunnel (relay / redirecionamento de porta)",
+        "tunnelRelayHelp": "Relay (redirecionamento de porta): crie no servidor intermediário. O tráfego que chega nesta porta é encaminhado sem alterações ao destino abaixo, então o nó continua criptografado de ponta a ponta. Informe o servidor final e a porta do nó; a porta é liberada no firewall automaticamente.",
+        "relayTargetAddress": "Endereço de destino (servidor final)",
+        "relayTargetAddressPlaceholder": "IP ou domínio do servidor final",
+        "relayTargetPort": "Porta de destino"
       },
       "info": {
         "mode": "Modo",

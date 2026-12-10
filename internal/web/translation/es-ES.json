@@ -714,7 +714,12 @@
           "listen": "Dirección de escucha del inbound",
           "custom": "Personalizada"
         },
-        "autoFill": "Autocompletar"
+        "autoFill": "Autocompletar",
+        "tunnelRelayOption": "tunnel (relé / reenvío de puertos)",
+        "tunnelRelayHelp": "Relé (reenvío de puertos): créalo en el servidor intermedio. El tráfico que llega a este puerto se reenvía sin cambios al destino de abajo, así que el nodo sigue cifrado de extremo a extremo. Indica el servidor final y el puerto de su nodo; el puerto se abre automáticamente en el firewall.",
+        "relayTargetAddress": "Dirección de destino (servidor final)",
+        "relayTargetAddressPlaceholder": "IP o dominio del servidor final",
+        "relayTargetPort": "Puerto de destino"
       },
       "info": {
         "mode": "Modo",

@@ -76,6 +76,7 @@ jobs:
         run: |
           bash tests/shell/xui_port_helpers_test.sh
           bash tests/shell/xui_cf_cert_test.sh
+          bash tests/shell/acme_http_hint_test.sh
 
   postgres-durable-first:
     runs-on: ubuntu-latest

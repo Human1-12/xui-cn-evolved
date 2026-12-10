@@ -715,7 +715,12 @@
           "node": "Node address",
           "listen": "Inbound listen",
           "custom": "Custom"
-        }
+        },
+        "tunnelRelayOption": "tunnel (relay / port forwarding)",
+        "tunnelRelayHelp": "Relay (port forwarding): put this on the relay server. Traffic arriving on this port is forwarded unchanged to the target below, so your node stays encrypted end to end. Fill in the landing server and its node port; the port is opened in the firewall automatically.",
+        "relayTargetAddress": "Target address (landing server)",
+        "relayTargetAddressPlaceholder": "IP or domain of the landing server",
+        "relayTargetPort": "Target port"
       },
       "info": {
         "mode": "Mode",

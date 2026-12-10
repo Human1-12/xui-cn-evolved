@@ -3,6 +3,7 @@ package service
 import (
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
@@ -90,5 +91,29 @@ func TestPortCheckTargetsListLocalInboundsAndPanel(t *testing.T) {
 	}
 	if !reflect.DeepEqual(targets, want) {
 		t.Fatalf("targets = %+v, want %+v (node inbounds live on another host)", targets, want)
+	}
+}
+
+func TestInboundFirewallProtos(t *testing.T) {
+	node := 3
+	cases := []struct {
+		name string
+		ib   model.Inbound
+		want string
+	}{
+		{"relay tunnel tcp+udp", model.Inbound{Protocol: model.Tunnel, Port: 50002, Settings: `{"address":"1.2.3.4","port":443,"allowedNetwork":"tcp,udp"}`}, "tcp,udp"},
+		{"vless over raw", model.Inbound{Protocol: model.VLESS, Port: 50001, StreamSettings: `{"network":"tcp"}`}, "tcp"},
+		{"hysteria is udp", model.Inbound{Protocol: model.Hysteria, Port: 443}, "udp"},
+		{"node inbound lives on another host", model.Inbound{Protocol: model.VLESS, Port: 50001, NodeID: &node}, ""},
+		{"loopback listen", model.Inbound{Protocol: model.Tunnel, Port: 10085, Listen: "127.0.0.1"}, ""},
+		{"unix socket listen", model.Inbound{Protocol: model.VLESS, Port: 0, Listen: "/run/xray.sock"}, ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := strings.Join(inboundFirewallProtos(&tc.ib), ",")
+			if got != tc.want {
+				t.Fatalf("inboundFirewallProtos = %q, want %q", got, tc.want)
+			}
+		})
 	}
 }

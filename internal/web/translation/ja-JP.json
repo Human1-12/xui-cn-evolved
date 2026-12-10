@@ -714,7 +714,12 @@
           "listen": "インバウンドのリッスンアドレス",
           "custom": "カスタム"
         },
-        "autoFill": "自動入力"
+        "autoFill": "自動入力",
+        "tunnelRelayOption": "tunnel（中継 / ポート転送）",
+        "tunnelRelayHelp": "中継（ポート転送）：中継サーバーに追加します。このポートに届いた通信は下の転送先へそのまま転送され、ノードは最後まで暗号化されたままです。着地サーバーとそのノードのポートを入力するだけで、このポートはファイアウォールで自動的に開放されます。",
+        "relayTargetAddress": "転送先アドレス（着地サーバー）",
+        "relayTargetAddressPlaceholder": "着地サーバーの IP またはドメイン",
+        "relayTargetPort": "転送先ポート"
       },
       "info": {
         "mode": "モード",

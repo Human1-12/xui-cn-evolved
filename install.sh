@@ -654,6 +654,20 @@ setup_ip_certificate() {
     return 0
 }
 
+# acme_http_error_hint <log>: the real cause of a failed port-80 request, in Chinese; empty when unknown.
+# install.sh and x-ui.sh each keep a copy; tests/shell/acme_http_hint_test.sh pins both.
+acme_http_error_hint() {
+    local out
+    out="$(cat "$1")"
+    case "$out" in
+        *NXDOMAIN*) echo "域名还没有解析：到域名商或 Cloudflare 加一条 A 记录，指向这台服务器的 IP，等几分钟再试。" ;;
+        *"is already used by"*) echo "这台服务器的 80 端口被别的程序占着（比如 nginx），先停掉它再申请。" ;;
+        *"Timeout during connect"* | *"Connection refused"* | *"Connection reset"* | *"firewall problem"*) echo "Let's Encrypt 连不上这台服务器的 80 端口：商家封了 80，或后台安全组没放行。可以改用 Cloudflare 方式。" ;;
+        *"Invalid response from"*) echo "80 端口有回应，但不是这台服务器在回答：核对域名的 A 记录是不是这台服务器的 IP；用 Cloudflare 的话把橙色云朵关成灰色。" ;;
+        *"too many certificates"* | *rateLimited*) echo "Let's Encrypt 申请次数超限，等一段时间（通常一周内）再试。" ;;
+    esac
+}
+
 # Comprehensive manual SSL certificate issuance via acme.sh
 ssl_cert_issue() {
     local existing_webBasePath=$(${xui_folder}/x-ui setting -show true | grep 'webBasePath:' | awk -F': ' '{print $2}' | tr -d '[:space:]' | sed 's#^/##')
@@ -756,13 +770,19 @@ ssl_cert_issue() {
         # issue the certificate
         ~/.acme.sh/acme.sh --set-default-ca --server letsencrypt --force
         [[ -n "${XUI_ACME_EMAIL:-}" ]] && ~/.acme.sh/acme.sh --register-account -m "${XUI_ACME_EMAIL}" > /dev/null 2>&1
-        ~/.acme.sh/acme.sh --issue -d ${domain} $(acme_listen_flag) --standalone --httpport ${WebPort} --force
-        if [ $? -ne 0 ]; then
-            echo -e "${red}证书申请失败。最常见原因：80 端口从外网连不进来。之后可运行 x-ui 选 21 用 Cloudflare DNS 方式申请。${plain}"
+        local acme_log
+        acme_log="$(mktemp)"
+        ~/.acme.sh/acme.sh --issue -d ${domain} $(acme_listen_flag) --standalone --httpport ${WebPort} --force 2>&1 | tee "$acme_log"
+        if [ "${PIPESTATUS[0]}" -ne 0 ]; then
+            local hint
+            hint="$(acme_http_error_hint "$acme_log")"
+            rm -f "$acme_log"
+            echo -e "${red}证书申请失败。${hint:-原因见上面 acme.sh 的输出；最常见的是 80 端口从外网连不进来。}${plain}"
             rm -rf ~/.acme.sh/${domain} ~/.acme.sh/${domain}_ecc
             systemctl start x-ui 2> /dev/null || rc-service x-ui start 2> /dev/null
             return 1
         else
+            rm -f "$acme_log"
             echo -e "${green}证书申请成功，正在安装...${plain}"
         fi
     else

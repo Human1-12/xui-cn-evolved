@@ -714,7 +714,12 @@
         "bytesPerSecTip": "Batas kecepatan (byte/detik) yang diterapkan pada lalu lintas fallback setelah ambang batas, agar probe tidak dapat memakai server Anda sebagai bandwidth gratis menuju target. 0 = tanpa batas (menonaktifkan arah ini).",
         "burstBytesPerSec": "Byte per detik burst",
         "burstBytesPerSecTip": "Kelonggaran untuk burst singkat di atas laju tetap (ukuran token-bucket). Jika lebih kecil dari Byte per detik, nilainya dinaikkan agar sama.",
-        "autoFill": "Isi Otomatis"
+        "autoFill": "Isi Otomatis",
+        "tunnelRelayOption": "tunnel (relay / penerusan port)",
+        "tunnelRelayHelp": "Relay (penerusan port): buat di server perantara. Lalu lintas yang masuk ke port ini diteruskan apa adanya ke tujuan di bawah, sehingga node tetap terenkripsi dari ujung ke ujung. Isi server tujuan dan port node-nya; port ini otomatis dibuka di firewall.",
+        "relayTargetAddress": "Alamat tujuan (server tujuan)",
+        "relayTargetAddressPlaceholder": "IP atau domain server tujuan",
+        "relayTargetPort": "Port tujuan"
       },
       "info": {
         "mode": "Mode",

@@ -714,7 +714,12 @@
           "listen": "Địa chỉ listen inbound",
           "custom": "Tùy chỉnh"
         },
-        "autoFill": "Tự động điền"
+        "autoFill": "Tự động điền",
+        "tunnelRelayOption": "tunnel (trung chuyển / chuyển tiếp cổng)",
+        "tunnelRelayHelp": "Trung chuyển (chuyển tiếp cổng): tạo trên máy trung chuyển. Lưu lượng vào cổng này được chuyển nguyên vẹn tới đích bên dưới, nên node vẫn được mã hóa từ đầu đến cuối. Chỉ cần điền máy đích và cổng node của nó; cổng này sẽ tự động được mở trên tường lửa.",
+        "relayTargetAddress": "Địa chỉ đích (máy đích)",
+        "relayTargetAddressPlaceholder": "IP hoặc tên miền của máy đích",
+        "relayTargetPort": "Cổng đích"
       },
       "info": {
         "mode": "Chế độ",
