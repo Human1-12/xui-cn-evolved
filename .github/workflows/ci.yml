@@ -9,6 +9,8 @@ on:
       - "frontend/**"
       - ".nvmrc"
       - "Makefile"
+      - "**.sh"
+      - "tests/**"
       - ".github/workflows/ci.yml"
   push:
     branches:
@@ -20,6 +22,8 @@ on:
       - "frontend/**"
       - ".nvmrc"
       - "Makefile"
+      - "**.sh"
+      - "tests/**"
       - ".github/workflows/ci.yml"
 
 permissions:
@@ -61,6 +65,17 @@ jobs:
         run: |
           go build -o /dev/null .
           go test -count=1 ./internal/speedlimit/
+
+  shell-scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Syntax-check the install and management scripts
+        run: bash -n install.sh && bash -n x-ui.sh && bash -n update.sh
+      - name: Shell helper tests
+        run: |
+          bash tests/shell/xui_port_helpers_test.sh
+          bash tests/shell/xui_cf_cert_test.sh
 
   postgres-durable-first:
     runs-on: ubuntu-latest

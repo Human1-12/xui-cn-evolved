@@ -54,8 +54,8 @@ func (s *XrayService) syncSpeedLimits() {
 	speedLimitErrLog.report(err)
 }
 
-// ReconcileSpeedLimits applies rate edits straight to the kernel and asks for an xray
-// reload only when the set of capped clients changed, whatever path edited them.
+// ReconcileSpeedLimits applies rate edits straight to the kernel and reloads xray at once
+// when the set of capped clients changed; waiting for the restart tick left caps ~1 min late.
 func (s *XrayService) ReconcileSpeedLimits() {
 	s.syncSpeedLimits()
 	process := currentXrayProcess()
@@ -64,6 +64,7 @@ func (s *XrayService) ReconcileSpeedLimits() {
 	}
 	if !slices.Equal(speedLimitTags(process.GetConfig()), enforcedSpeedLimitTags()) {
 		s.SetToNeedRestart()
+		s.ApplyPendingRestart()
 	}
 }
 
