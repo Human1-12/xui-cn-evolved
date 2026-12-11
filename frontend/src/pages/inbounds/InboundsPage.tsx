@@ -794,19 +794,19 @@ export default function InboundsPage() {
         });
         await refresh();
         if (failed === 0) {
-          messageApi.success(`一键生成完成：成功 ${created} 个`);
+          messageApi.success(t('pages.inbounds.oneClick.toastAllOk', { created }));
         } else {
-          messageApi.warning(`部分完成：成功 ${created} 个，失败 ${failed} 个（详情见弹窗）`);
+          messageApi.warning(t('pages.inbounds.oneClick.toastPartial', { created, failed }));
         }
       } else {
-        messageApi.error(msg?.msg || '生成失败');
+        messageApi.error(msg?.msg || t('pages.inbounds.oneClick.failed'));
       }
     } catch (e) {
-      messageApi.error((e as Error)?.message || '请求失败');
+      messageApi.error((e as Error)?.message || t('pages.inbounds.oneClick.requestFailed'));
     } finally {
       setOneClickLoading(false);
     }
-  }, [oneClickForm, messageApi, refresh]);
+  }, [oneClickForm, messageApi, refresh, t]);
 
   return (
     <ConfigProvider theme={antdThemeConfig}>
@@ -896,7 +896,7 @@ export default function InboundsPage() {
                         boxShadow: '0 6px 22px rgba(139, 92, 246, 0.55)',
                       }}
                     >
-                      一键配置 · 批量生成 REALITY 节点
+                      {t('pages.inbounds.oneClick.button')}
                     </Button>
                   </Col>
 
@@ -1052,15 +1052,15 @@ export default function InboundsPage() {
 
         <Modal
           open={oneClickOpen}
-          title="一键配置 · 批量生成节点"
+          title={t('pages.inbounds.oneClick.title')}
           onCancel={() => {
             setOneClickOpen(false);
             setOneClickResult(null);
           }}
           onOk={submitOneClick}
           confirmLoading={oneClickLoading}
-          okText="立即生成"
-          cancelText={oneClickResult ? '关闭' : t('cancel')}
+          okText={t('pages.inbounds.oneClick.submit')}
+          cancelText={oneClickResult ? t('close') : t('cancel')}
         >
           <Form
             form={oneClickForm}
@@ -1072,13 +1072,13 @@ export default function InboundsPage() {
               dest: 'www.microsoft.com:443',
             }}
           >
-            <Form.Item name="protocol" label="协议类型（抗封锁强弱见下方说明）">
+            <Form.Item name="protocol" label={t('pages.inbounds.oneClick.protocolLabel')}>
               <Select
                 options={[
-                  { value: 'reality', label: 'REALITY —— 抗封最强 · 翻墙首选（推荐）' },
-                  { value: 'ss2022', label: 'Shadowsocks 2022 —— 轻量稳定' },
-                  { value: 'vmess', label: 'VMess + TCP —— 兼容 / 调试' },
-                  { value: 'vlessTcp', label: 'VLESS + TCP —— 最简 / 内网调试' },
+                  { value: 'reality', label: t('pages.inbounds.oneClick.protoReality') },
+                  { value: 'ss2022', label: t('pages.inbounds.oneClick.protoSs2022') },
+                  { value: 'vmess', label: t('pages.inbounds.oneClick.protoVmess') },
+                  { value: 'vlessTcp', label: t('pages.inbounds.oneClick.protoVlessTcp') },
                 ]}
               />
             </Form.Item>
@@ -1089,23 +1089,23 @@ export default function InboundsPage() {
               > = {
                 reality: {
                   type: 'success',
-                  title: 'REALITY —— 当前最抗封锁，翻墙首选',
-                  desc: '伪装成访问正常大网站（如 microsoft.com），GFW 极难识别，也扛得住主动探测。免域名、免证书，裸 IP 就能用。不确定选哪个，就用它。',
+                  title: t('pages.inbounds.oneClick.guideRealityTitle'),
+                  desc: t('pages.inbounds.oneClick.guideRealityDesc'),
                 },
                 ss2022: {
                   type: 'info',
-                  title: 'Shadowsocks 2022 —— 轻量稳定，兼容性好',
-                  desc: '新版加密的 SS，配置简单、速度快、老客户端也能连。抗封锁中等（弱于 REALITY），适合线路稳定、要求不高的场景。免域名、免证书。',
+                  title: t('pages.inbounds.oneClick.guideSs2022Title'),
+                  desc: t('pages.inbounds.oneClick.guideSs2022Desc'),
                 },
                 vmess: {
                   type: 'warning',
-                  title: 'VMess + TCP —— 明文传输，仅兼容 / 调试用',
-                  desc: '没有伪装，容易被 DPI 识别，抗封锁较弱。主要用于兼容很老的客户端或本地调试，不建议当主力翻墙节点。免域名、免证书。',
+                  title: t('pages.inbounds.oneClick.guideVmessTitle'),
+                  desc: t('pages.inbounds.oneClick.guideVmessDesc'),
                 },
                 vlessTcp: {
                   type: 'warning',
-                  title: 'VLESS + TCP —— 基本明文，只做内网 / 调试',
-                  desc: '无加密伪装，极易被封。仅适合内网、本地测试或排查问题做基线，不要用于翻墙。免域名、免证书。',
+                  title: t('pages.inbounds.oneClick.guideVlessTcpTitle'),
+                  desc: t('pages.inbounds.oneClick.guideVlessTcpDesc'),
                 },
               };
               const info = guide[oneClickProto ?? 'reality'] ?? guide.reality;
@@ -1119,17 +1119,25 @@ export default function InboundsPage() {
                 />
               );
             })()}
-            <Form.Item name="count" label="生成数量" rules={[{ required: true }]}>
+            <Form.Item
+              name="count"
+              label={t('pages.inbounds.oneClick.count')}
+              rules={[{ required: true }]}
+            >
               <InputNumber min={1} max={100} style={{ width: '100%' }} />
             </Form.Item>
-            <Form.Item name="portStart" label="起始端口" rules={[{ required: true }]}>
+            <Form.Item
+              name="portStart"
+              label={t('pages.inbounds.oneClick.portStart')}
+              rules={[{ required: true }]}
+            >
               <InputNumber min={1024} max={65000} style={{ width: '100%' }} />
             </Form.Item>
-            <Form.Item name="remarkPrefix" label="备注前缀">
-              <Input placeholder="留空按协议自动命名（reality / ss / vmess / vless）" />
+            <Form.Item name="remarkPrefix" label={t('pages.inbounds.oneClick.remarkPrefix')}>
+              <Input placeholder={t('pages.inbounds.oneClick.remarkPrefixPlaceholder')} />
             </Form.Item>
             {(oneClickProto ?? 'reality') === 'reality' && (
-              <Form.Item name="dest" label="REALITY 目标站 dest（如 www.microsoft.com:443）">
+              <Form.Item name="dest" label={t('pages.inbounds.oneClick.dest')}>
                 <Input placeholder="www.microsoft.com:443" />
               </Form.Item>
             )}
@@ -1141,16 +1149,27 @@ export default function InboundsPage() {
               showIcon
               message={
                 oneClickResult.failed === 0
-                  ? `成功生成 ${oneClickResult.created} 个节点`
-                  : `成功 ${oneClickResult.created} 个，失败 ${oneClickResult.failed} 个`
+                  ? t('pages.inbounds.oneClick.resultAllOk', { created: oneClickResult.created })
+                  : t('pages.inbounds.oneClick.resultPartial', {
+                      created: oneClickResult.created,
+                      failed: oneClickResult.failed,
+                    })
               }
               description={
                 <div style={{ fontSize: 12 }}>
                   {oneClickResult.ports.length > 0 && (
-                    <div>已用端口：{oneClickResult.ports.join('、')}</div>
+                    <div>
+                      {t('pages.inbounds.oneClick.portsUsed', {
+                        ports: oneClickResult.ports.join(
+                          t('pages.inbounds.oneClick.portSeparator'),
+                        ),
+                      })}
+                    </div>
                   )}
                   {oneClickResult.firewall && (
-                    <div style={{ marginTop: 2 }}>防火墙：{oneClickResult.firewall}</div>
+                    <div style={{ marginTop: 2 }}>
+                      {t('pages.inbounds.oneClick.firewall', { status: oneClickResult.firewall })}
+                    </div>
                   )}
                   {oneClickResult.errors.length > 0 && (
                     <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
@@ -1166,7 +1185,7 @@ export default function InboundsPage() {
                       style={{ paddingLeft: 0, marginTop: 4 }}
                       onClick={() => exportAllLinks()}
                     >
-                      复制全部节点链接（含新生成）→ 粘贴到 V2rayN
+                      {t('pages.inbounds.oneClick.copyAllLinks')}
                     </Button>
                   )}
                 </div>
