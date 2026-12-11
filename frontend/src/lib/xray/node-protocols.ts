@@ -18,4 +18,5 @@ export const NODE_ELIGIBLE_PROTOCOLS: Readonly<Record<string, true>> = {
   [Protocols.AMNEZIAWG]: true,
   [Protocols.TUIC]: true,
   [Protocols.TUNNEL]: true,
+  [Protocols.MASQUE]: true,
 };

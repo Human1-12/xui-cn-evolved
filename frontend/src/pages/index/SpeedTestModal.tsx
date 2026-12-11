@@ -35,7 +35,7 @@ export default function SpeedTestModal({ open, onClose }: SpeedTestModalProps) {
       footer={
         <Button
           type="primary"
-          icon={<ThunderboltOutlined />}
+          icon={<ThunderboltOutlined aria-hidden />}
           loading={running}
           onClick={() => void run()}
         >

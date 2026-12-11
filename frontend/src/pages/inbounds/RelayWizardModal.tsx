@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Form, Input, InputNumber, Modal, Select, Switch, Typography, message } from 'antd';
 
@@ -62,18 +62,21 @@ export default function RelayWizardModal({
   );
 
   // Reset only when the dialog opens: node heartbeats give `nodes` a new identity.
-  useEffect(() => {
-    if (!open) return;
-    const first = machineOptions.find((o) => !o.disabled)?.value ?? null;
-    setRelayMachine(first);
-    setRelayPort(null);
-    setRelayAddress(first === LOCAL_PANEL ? panelHost : '');
-    setLandingAddress(landingMachine === LOCAL_PANEL ? panelHost : '');
-    setRelayRemark(t('pages.inbounds.relay.defaultRemark'));
-    setKeepDirect(true);
-    setResult(null);
-    /* eslint-disable-next-line react-hooks/exhaustive-deps */
-  }, [open]);
+  // Adjusting state during render (not in an effect) avoids a second render pass.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      const first = machineOptions.find((o) => !o.disabled)?.value ?? null;
+      setRelayMachine(first);
+      setRelayPort(null);
+      setRelayAddress(first === LOCAL_PANEL ? panelHost : '');
+      setLandingAddress(landingMachine === LOCAL_PANEL ? panelHost : '');
+      setRelayRemark(t('pages.inbounds.relay.defaultRemark'));
+      setKeepDirect(true);
+      setResult(null);
+    }
+  }
 
   function pickRelayMachine(value: number) {
     setRelayMachine(value);
@@ -158,8 +161,13 @@ export default function RelayWizardModal({
           />
         ) : (
           <Form layout="vertical">
-            <Form.Item label={t('pages.inbounds.relay.relayMachine')} required>
+            <Form.Item
+              htmlFor="relay-machine"
+              label={t('pages.inbounds.relay.relayMachine')}
+              required
+            >
               <Select
+                id="relay-machine"
                 value={relayMachine ?? undefined}
                 onChange={pickRelayMachine}
                 options={machineOptions}
@@ -168,32 +176,38 @@ export default function RelayWizardModal({
               />
             </Form.Item>
             <Form.Item
+              htmlFor="relay-address"
               label={t('pages.inbounds.relay.relayAddress')}
               required={relayIsLocal}
               extra={relayIsLocal ? undefined : t('pages.inbounds.relay.addressFromNode')}
             >
               <Input
+                id="relay-address"
                 value={relayAddress}
                 onChange={(e) => setRelayAddress(e.target.value)}
                 placeholder={relayIsLocal ? panelHost : nodeAddress(relayMachine ?? 0)}
               />
             </Form.Item>
             <Form.Item
+              htmlFor="relay-landing-address"
               label={t('pages.inbounds.relay.landingAddress')}
               required={landingIsLocal}
               extra={landingIsLocal ? undefined : t('pages.inbounds.relay.addressFromNode')}
             >
               <Input
+                id="relay-landing-address"
                 value={landingAddress}
                 onChange={(e) => setLandingAddress(e.target.value)}
                 placeholder={landingIsLocal ? panelHost : nodeAddress(landingMachine)}
               />
             </Form.Item>
             <Form.Item
+              htmlFor="relay-port"
               label={t('pages.inbounds.relay.relayPort')}
               extra={t('pages.inbounds.relay.relayPortAuto')}
             >
               <InputNumber
+                id="relay-port"
                 min={1}
                 max={65535}
                 value={relayPort}
@@ -202,12 +216,16 @@ export default function RelayWizardModal({
                 placeholder="30001"
               />
             </Form.Item>
-            <Form.Item label={t('pages.inbounds.relay.relayRemark')}>
-              <Input value={relayRemark} onChange={(e) => setRelayRemark(e.target.value)} />
+            <Form.Item htmlFor="relay-remark" label={t('pages.inbounds.relay.relayRemark')}>
+              <Input
+                id="relay-remark"
+                value={relayRemark}
+                onChange={(e) => setRelayRemark(e.target.value)}
+              />
             </Form.Item>
             {!landingHasHosts && (
-              <Form.Item label={t('pages.inbounds.relay.keepDirect')}>
-                <Switch checked={keepDirect} onChange={setKeepDirect} />
+              <Form.Item htmlFor="relay-keep-direct" label={t('pages.inbounds.relay.keepDirect')}>
+                <Switch id="relay-keep-direct" checked={keepDirect} onChange={setKeepDirect} />
               </Form.Item>
             )}
             <Alert type="warning" showIcon message={t('pages.inbounds.relay.ipLimitWarning')} />

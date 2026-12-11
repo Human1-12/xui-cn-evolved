@@ -7,6 +7,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/common"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/version"
+	"github.com/mhsanaei/3x-ui/v3/internal/xray"
 
 	"gorm.io/gorm"
 )
@@ -27,35 +28,24 @@ func inboundShadowsocksMethod(protocol, settings string) string {
 	return s.Method
 }
 
-// inboundCanEnableTlsFlow mirrors canEnableTlsFlow() from the frontend
-// (frontend/src/lib/xray/protocol-capabilities.ts). XTLS Vision is valid for
-// VLESS on TCP with tls or reality (classic), and on XHTTP when VLESS encryption
-// (vlessenc / ML-KEM) is enabled — there the post-quantum, VLESS-level
-// encryption stands in for the transport TLS that Vision relies on. settings is
-// the inbound's raw settings JSON, which carries the encryption value
-// (streamSettings does not).
+// inboundCanEnableTlsFlow mirrors the frontend's canEnableTlsFlow: xray-core runs Vision over
+// TLS/REALITY on raw TCP, or inside VLESS encryption on any transport but XDRIVE (#7182).
 func inboundCanEnableTlsFlow(protocol, streamSettings, settings string) bool {
 	if protocol != string(model.VLESS) {
-		return false
-	}
-	if streamSettings == "" {
 		return false
 	}
 	var stream struct {
 		Network  string `json:"network"`
 		Security string `json:"security"`
 	}
-	if err := json.Unmarshal([]byte(streamSettings), &stream); err != nil {
+	_ = json.Unmarshal([]byte(streamSettings), &stream)
+	if stream.Network == "xdrive" {
 		return false
 	}
-	switch stream.Network {
-	case "tcp":
-		return stream.Security == "tls" || stream.Security == "reality"
-	case "xhttp":
-		return vlessEncryptionEnabled(settings)
-	default:
-		return false
+	if stream.Network == "tcp" && (stream.Security == "tls" || stream.Security == "reality") {
+		return true
 	}
+	return vlessEncryptionEnabled(settings)
 }
 
 // nodeEligibleProtocols mirrors the frontend's NODE_ELIGIBLE_PROTOCOLS. A sidecar
@@ -70,6 +60,7 @@ var nodeEligibleProtocols = map[model.Protocol]bool{
 	model.MTProto:     true,
 	model.AmneziaWG:   true,
 	model.TUIC:        true,
+	model.MASQUE:      true,
 	model.Tunnel:      true,
 }
 
@@ -79,6 +70,7 @@ var nodeProtocolFirstRelease = map[model.Protocol]string{
 	model.MTProto:   "v3.5.0",
 	model.AmneziaWG: "v3.7.0",
 	model.TUIC:      "v3.8.0",
+	model.MASQUE:    "v3.9.1",
 }
 
 // checkNodeCanHostProtocol refuses assigning protocol to nodeID unless the
@@ -140,13 +132,16 @@ func vlessEncValueSet(v string) bool {
 // inboundCanHostFallbacks gates the settings.fallbacks injection.
 // Xray only honors fallbacks on VLESS and Trojan inbounds carried over
 // TCP transport with TLS or Reality security. This is intentionally stricter
-// than inboundCanEnableTlsFlow (which also accepts XHTTP+vlessenc): fallbacks
+// than inboundCanEnableTlsFlow (which also accepts any vlessenc stream): fallbacks
 // are a raw-TCP-only feature.
 func inboundCanHostFallbacks(ib *model.Inbound) bool {
 	if ib == nil {
 		return false
 	}
 	if ib.Protocol != model.VLESS && ib.Protocol != model.Trojan {
+		return false
+	}
+	if ib.Protocol == model.VLESS && vlessDecryptionEnabled(ib.Settings) {
 		return false
 	}
 	return streamSupportsFallbacks(ib.StreamSettings)
@@ -170,4 +165,22 @@ func streamSupportsFallbacks(streamSettings string) bool {
 		return false
 	}
 	return stream.Security == "tls" || stream.Security == "reality"
+}
+
+// validateTunWfpBlockLeak refuses at save the autoSystemWfpBlockLeak values xray-core 26.10.31
+// (#7288) refuses when the core starts, which stops every inbound with it.
+func validateTunWfpBlockLeak(protocol, settings string) error {
+	if protocol != "tun" {
+		return nil
+	}
+	var tunSettings struct {
+		AutoSystemWfpBlockLeak []string `json:"autoSystemWfpBlockLeak"`
+	}
+	if json.Unmarshal([]byte(settings), &tunSettings) != nil {
+		return nil
+	}
+	if err := xray.ValidateTunWfpBlockLeak(tunSettings.AutoSystemWfpBlockLeak); err != nil {
+		return common.NewError("TUN autoSystemWfpBlockLeak: ", err)
+	}
+	return nil
 }
