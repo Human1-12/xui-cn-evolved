@@ -28,7 +28,7 @@ func TestTestOutboundsTCPModeForcesCoreSpelledUDPToHTTPProbe(t *testing.T) {
 	})
 
 	batch := mustJSON(t, []any{map[string]any{"tag": "wg", "protocol": "WireGuard"}})
-	results, err := (&OutboundService{}).TestOutbounds(batch, srv.URL, "", "tcp")
+	results, err := (&OutboundService{}).TestOutbounds(batch, srv.URL, "", "tcp", nil)
 	if err != nil {
 		t.Fatalf("TestOutbounds: %v", err)
 	}
@@ -51,6 +51,9 @@ func TestOutboundTransportIsUDPMatchesTheCore(t *testing.T) {
 		{"capitalised wireguard", map[string]any{"protocol": "WireGuard"}, true},
 		{"upper hysteria", map[string]any{"protocol": "HYSTERIA"}, true},
 		{"amneziawg", map[string]any{"protocol": "amneziawg"}, true},
+		// The core's MASQUE client dials HTTP/3 over QUIC unless the ALPN offers h2 without h3.
+		{"masque over http/3", map[string]any{"protocol": "masque", "streamSettings": map[string]any{"network": "masque"}}, true},
+		{"masque pinned to http/2", map[string]any{"protocol": "masque", "streamSettings": map[string]any{"network": "masque", "tlsSettings": map[string]any{"alpn": []any{"h2"}}}}, false},
 		{"kcp transport", map[string]any{"streamSettings": map[string]any{"network": "kcp"}}, true},
 		{"kcp transport capitalised", map[string]any{"streamSettings": map[string]any{"network": "KCP"}}, true},
 		{"mkcp alias", map[string]any{"streamSettings": map[string]any{"network": "mkcp"}}, true},
@@ -126,7 +129,7 @@ func TestTestOutboundsRejectsUntestableIDsInAnyCase(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			batch := mustJSON(t, []any{map[string]any{"tag": "t1", "protocol": tt.protocol}})
-			results, err := (&OutboundService{}).TestOutbounds(batch, "", "", "tcp")
+			results, err := (&OutboundService{}).TestOutbounds(batch, "", "", "tcp", nil)
 			if err != nil {
 				t.Fatalf("TestOutbounds: %v", err)
 			}
@@ -163,7 +166,7 @@ func TestTestOutboundsTCPLaneReadsProtocolIDCaseInsensitively(t *testing.T) {
 		"protocol": "SOCKS",
 		"settings": map[string]any{"servers": []any{map[string]any{"address": "127.0.0.1", "port": port}}},
 	}})
-	results, err := (&OutboundService{}).TestOutbounds(batch, "", "", "tcp")
+	results, err := (&OutboundService{}).TestOutbounds(batch, "", "", "tcp", nil)
 	if err != nil {
 		t.Fatalf("TestOutbounds: %v", err)
 	}

@@ -76,7 +76,7 @@ export default function PortCheckModal({ open, onClose }: PortCheckModalProps) {
       footer={[
         <Button
           key="reload"
-          icon={<ReloadOutlined />}
+          icon={<ReloadOutlined aria-hidden />}
           loading={loading}
           onClick={() => void load()}
         >
@@ -85,7 +85,7 @@ export default function PortCheckModal({ open, onClose }: PortCheckModalProps) {
         <Button
           key="open"
           type="primary"
-          icon={<UnlockOutlined />}
+          icon={<UnlockOutlined aria-hidden />}
           disabled={blocked.length === 0}
           loading={opening}
           onClick={() => void openBlocked()}

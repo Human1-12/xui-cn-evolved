@@ -45,7 +45,7 @@ import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useWebSocket } from '@/hooks/useWebSocket';
 import { useNodesQuery } from '@/api/queries/useNodesQuery';
 import { useHostsQuery } from '@/api/queries/useHostsQuery';
-import { withHostEndpoints } from '@/lib/hosts/host-link';
+import { hostLinksClosed, withHostEndpoints } from '@/lib/hosts/host-link';
 import AppSidebar from '@/layouts/AppSidebar';
 const TextModal = lazy(() => import('@/components/feedback/TextModal'));
 import type { TextModalTab } from '@/components/feedback/TextModal';
@@ -58,7 +58,6 @@ const InboundFormModal = lazy(() => import('./form/InboundFormModal'));
 const CloneInboundModal = lazy(() => import('./CloneInboundModal'));
 const RelayWizardModal = lazy(() => import('./RelayWizardModal'));
 const InboundInfoModal = lazy(() => import('./info/InboundInfoModal'));
-const QrCodeModal = lazy(() => import('./qr/QrCodeModal'));
 const AttachClientsModal = lazy(() => import('./clients/AttachClientsModal'));
 const AttachExistingClientsModal = lazy(() => import('./clients/AttachExistingClientsModal'));
 const DetachClientsModal = lazy(() => import('./clients/DetachClientsModal'));
@@ -67,7 +66,6 @@ const AddClientsToGroupModal = lazy(() => import('./clients/AddClientsToGroupMod
 type RowAction =
   | 'edit'
   | 'showInfo'
-  | 'qrcode'
   | 'export'
   | 'subs'
   | 'clipboard'
@@ -175,9 +173,6 @@ export default function InboundsPage() {
   const [infoDbInbound, setInfoDbInbound] = useState<DBInbound | null>(null);
   const [infoClientIndex, setInfoClientIndex] = useState(0);
 
-  const [qrOpen, setQrOpen] = useState(false);
-  const [qrDbInbound, setQrDbInbound] = useState<DBInbound | null>(null);
-
   const [attachOpen, setAttachOpen] = useState(false);
   const [attachSource, setAttachSource] = useState<DBInbound | null>(null);
   const [attachExistingOpen, setAttachExistingOpen] = useState(false);
@@ -222,7 +217,6 @@ export default function InboundsPage() {
     () => hostOverrideFor(infoDbInbound),
     [infoDbInbound, hostOverrideFor],
   );
-  const qrNodeAddress = useMemo(() => hostOverrideFor(qrDbInbound), [qrDbInbound, hostOverrideFor]);
 
   const openText = useCallback(
     (opts: {
@@ -309,6 +303,7 @@ export default function InboundsPage() {
       if (!dbInbound?.listen?.startsWith?.('@')) return dbInbound;
       for (const candidate of dbInbounds) {
         if (candidate.id === dbInbound.id) continue;
+        if ((candidate.nodeId ?? 0) !== (dbInbound.nodeId ?? 0)) continue;
         if (!['trojan', 'vless'].includes(candidate.protocol)) continue;
         const candStream = coerceInboundJsonField(candidate.streamSettings) as { network?: string };
         if (candStream.network !== 'tcp') continue;
@@ -335,6 +330,7 @@ export default function InboundsPage() {
       switch (dbInbound.protocol) {
         case 'trojan':
         case 'shadowsocks':
+        case 'masque':
           return c.password === client.password && c.email === client.email;
         default:
           return c.id === client.id && c.email === client.email;
@@ -348,9 +344,18 @@ export default function InboundsPage() {
       const projected = checkFallback(dbInbound);
       const hostOverride = hostOverrideFor(dbInbound);
       const fallbackHostname = preferPublicHost(window.location.hostname, subSettings.publicHost);
+      const baseInbound = inboundFromDb(projected);
+      if (hostLinksClosed(baseInbound, dbInbound.id, hosts)) {
+        openText({
+          title: t('pages.inbounds.exportLinksTitle'),
+          content: '',
+          fileName: projected.remark || 'inbound',
+        });
+        return;
+      }
       const genInput = {
         inbound: withHostEndpoints(
-          inboundFromDb(projected),
+          baseInbound,
           dbInbound.id,
           hosts,
           hostOverride,
@@ -645,7 +650,6 @@ export default function InboundsPage() {
       const hydratingKeys: RowAction[] = [
         'edit',
         'showInfo',
-        'qrcode',
         'export',
         'subs',
         'clipboard',
@@ -666,10 +670,6 @@ export default function InboundsPage() {
           setInfoDbInbound(checkFallback(target));
           setInfoClientIndex(findClientIndex(target, null));
           setInfoOpen(true);
-          break;
-        case 'qrcode':
-          setQrDbInbound(checkFallback(target));
-          setQrOpen(true);
           break;
         case 'export':
           exportInboundLinks(target);
@@ -818,6 +818,7 @@ export default function InboundsPage() {
         <Layout className="content-shell">
           <Layout.Content id="content-layout" className="content-area">
             <Spin
+              aria-live="off"
               spinning={!fetched || !hostsFetched}
               delay={200}
               description={t('loading')}
@@ -853,9 +854,11 @@ export default function InboundsPage() {
                             value={0}
                             formatter={() => (
                               <span>
-                                <ArrowUpOutlined /> {SizeFormatter.sizeFormat(totals.up)}
+                                <ArrowUpOutlined aria-hidden />{' '}
+                                {SizeFormatter.sizeFormat(totals.up)}
                                 {' / '}
-                                <ArrowDownOutlined /> {SizeFormatter.sizeFormat(totals.down)}
+                                <ArrowDownOutlined aria-hidden />{' '}
+                                {SizeFormatter.sizeFormat(totals.down)}
                               </span>
                             )}
                           />
@@ -864,14 +867,14 @@ export default function InboundsPage() {
                           <Statistic
                             title={t('pages.inbounds.totalUsage')}
                             value={SizeFormatter.sizeFormat(totals.up + totals.down)}
-                            prefix={<PieChartOutlined />}
+                            prefix={<PieChartOutlined aria-hidden />}
                           />
                         </Col>
                         <Col xs={24} sm={24} md={8}>
                           <Statistic
                             title={t('pages.inbounds.inboundCount')}
                             value={String(dbInbounds.length)}
-                            prefix={<BarsOutlined />}
+                            prefix={<BarsOutlined aria-hidden />}
                           />
                         </Col>
                       </Row>
@@ -882,7 +885,7 @@ export default function InboundsPage() {
                     <Button
                       type="primary"
                       size="large"
-                      icon={<ThunderboltOutlined />}
+                      icon={<ThunderboltOutlined aria-hidden />}
                       onClick={openOneClick}
                       style={{
                         background:
@@ -955,17 +958,6 @@ export default function InboundsPage() {
             hosts={hosts}
             lastOnlineMap={lastOnlineMap}
             nodeAddress={infoNodeAddress}
-          />
-        </LazyMount>
-        <LazyMount when={qrOpen}>
-          <QrCodeModal
-            open={qrOpen}
-            onClose={() => setQrOpen(false)}
-            dbInbound={qrDbInbound}
-            client={null}
-            nodeAddress={qrNodeAddress}
-            subSettings={subSettings}
-            hosts={hosts}
           />
         </LazyMount>
         <LazyMount when={attachOpen}>
