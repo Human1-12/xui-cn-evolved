@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-label="XUI 中文进化版">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b3b36"/>
+      <stop offset="0.55" stop-color="#0f6b5c"/>
+      <stop offset="1" stop-color="#18a383"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.82" cy="0.2" r="0.6">
+      <stop offset="0" stop-color="#9ef0d0" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#9ef0d0" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#ffffff" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1280" height="320" rx="24" fill="url(#bg)"/>
+  <rect width="1280" height="320" rx="24" fill="url(#grid)"/>
+  <rect width="1280" height="320" rx="24" fill="url(#glow)"/>
+
+  <g transform="translate(940 70)" opacity="0.95">
+    <rect x="0" y="0" width="260" height="180" rx="16" fill="#ffffff" fill-opacity="0.10" stroke="#ffffff" stroke-opacity="0.25"/>
+    <circle cx="20" cy="18" r="4" fill="#ff8a7a"/><circle cx="34" cy="18" r="4" fill="#ffd36e"/><circle cx="48" cy="18" r="4" fill="#7ee2a8"/>
+    <rect x="16" y="36" width="56" height="128" rx="8" fill="#ffffff" fill-opacity="0.10"/>
+    <rect x="84" y="36" width="76" height="52" rx="8" fill="#ffffff" fill-opacity="0.16"/>
+    <rect x="168" y="36" width="76" height="52" rx="8" fill="#ffffff" fill-opacity="0.16"/>
+    <rect x="84" y="96" width="160" height="68" rx="8" fill="#ffffff" fill-opacity="0.12"/>
+    <polyline points="92,150 112,128 132,140 156,112 180,124 204,104 236,116" fill="none" stroke="#b8f5dc" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <g font-family="'WenQuanYi Zen Hei','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','Source Han Sans SC',sans-serif" fill="#ffffff">
+    <text x="72" y="128" font-size="64" font-weight="700" letter-spacing="2">XUI 中文进化版</text>
+    <text x="74" y="176" font-size="24" fill-opacity="0.88">免费开源 · 无授权码 · 小白也能用的中文代理面板</text>
+    <g font-size="17" font-weight="600">
+      <rect x="72" y="212" width="132" height="38" rx="19" fill="#ffffff" fill-opacity="0.16"/>
+      <text x="138" y="237" text-anchor="middle">一键安装</text>
+      <rect x="216" y="212" width="132" height="38" rx="19" fill="#ffffff" fill-opacity="0.16"/>
+      <text x="282" y="237" text-anchor="middle">全中文界面</text>
+      <rect x="360" y="212" width="132" height="38" rx="19" fill="#ffffff" fill-opacity="0.16"/>
+      <text x="426" y="237" text-anchor="middle">端口检测</text>
+      <rect x="504" y="212" width="152" height="38" rx="19" fill="#ffffff" fill-opacity="0.16"/>
+      <text x="580" y="237" text-anchor="middle">GPLv3 开源</text>
+    </g>
+    <text x="74" y="288" font-size="15" fill-opacity="0.6" font-family="ui-monospace,Menlo,Consolas,monospace">Powered by Xray-core · Based on 3X-UI</text>
+  </g>
+</svg>
