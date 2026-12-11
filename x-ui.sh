@@ -302,18 +302,29 @@ update_menu() {
 }
 
 legacy_version() {
-    echo -n "输入要安装的版本号（例如 2.4.0）:"
+    echo -n "输入要安装的版本号（例如 1.0.0）:"
     read -r tag_version
+    tag_version="${tag_version#v}"
 
     if [ -z "$tag_version" ]; then
         echo "版本号不能为空，已退出。"
         exit 1
     fi
-    # Use the entered panel version in the download link
-    install_command="bash <(curl -Ls "https://raw.githubusercontent.com/mhsanaei/3x-ui/v$tag_version/install.sh") v$tag_version"
+    if [[ ! "$tag_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+        echo "版本号格式不对，请输入 1.0.0 这样的三段数字。"
+        exit 1
+    fi
 
-    echo "正在下载并安装版本 $tag_version..."
-    eval $install_command
+    # Install the entered release of this project, with that release's own
+    # install.sh, never the upstream 3x-ui one.
+    local install_script
+    install_script=$(curl -fsSL "https://raw.githubusercontent.com/Human1-12/xui-cn-evolved/v${tag_version}/install.sh") || {
+        echo "找不到版本 v${tag_version}，请确认这个版本已经发布。"
+        exit 1
+    }
+
+    echo "正在下载并安装版本 v${tag_version}..."
+    bash <(printf '%s\n' "$install_script") "v${tag_version}"
 }
 
 # Function to handle the deletion of the script file

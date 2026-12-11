@@ -17,6 +17,7 @@ jobs:
     if: >-
       (github.event_name == 'pull_request_target'
        && github.event.pull_request.user.type != 'Bot'
+       && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)
        && !github.event.pull_request.draft)
       || (github.event_name == 'issue_comment'
           && github.event.issue.pull_request
@@ -128,7 +129,6 @@ jobs:
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          allowed_non_write_users: "*"
           # Claude Code loads a CLAUDE.md or .claude/rules/ file the moment a file
           # beside it is read, so a fork's copy under pr-head/ would brief its own review.
           settings: '{"claudeMdExcludes": ["**/pr-head/**"]}'
