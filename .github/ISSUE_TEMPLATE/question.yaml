@@ -1,5 +1,5 @@
 name: Question
-description: Ask how to do something with 3x-ui
+description: Ask how to do something with XUI 中文进化版 (使用问题)
 title: "[Question]: "
 labels: ["question"]
 
@@ -9,7 +9,7 @@ body:
       value: |
         Before opening a question, please:
 
-        - Read the [project Wiki](https://github.com/MHSanaei/3x-ui/wiki) —
+        - Read the [新手教程 / Tutorial](https://github.com/Human1-12/xui-cn-evolved/blob/main/TUTORIAL.md) and the [README](https://github.com/Human1-12/xui-cn-evolved#readme) —
           most setup, install, and "how do I …" answers live there.
         - Search [existing issues](../issues?q=is%3Aissue) — the question
           may already have been asked.
@@ -33,9 +33,9 @@ body:
     id: tried
     attributes:
       label: What have you already tried?
-      description: Pages of the Wiki you read, settings you toggled, commands you ran.
+      description: Pages of the tutorial you read, settings you toggled, commands you ran.
       placeholder: |
-        - Read the `Reverse Proxy` page of the Wiki
+        - Read the certificate section of the tutorial
         - Tried setting `xrayBasePath` to `/proxy` — got 404
     validations:
       required: false
@@ -43,7 +43,7 @@ body:
   - type: input
     id: xui-version
     attributes:
-      label: 3x-ui version
+      label: XUI 中文进化版 version (面板版本)
       description: Shown at the top of the panel sidebar.
       placeholder: 3.1.0
     validations:
@@ -52,7 +52,7 @@ body:
   - type: dropdown
     id: install-method
     attributes:
-      label: How did you install 3x-ui?
+      label: How did you install the panel? (安装方式)
       options:
         - install.sh script
         - Docker / Docker Compose
@@ -85,9 +85,9 @@ body:
     attributes:
       label: Before submitting
       options:
-        - label: I read the [Wiki](https://github.com/MHSanaei/3x-ui/wiki) and searched [existing issues](../issues?q=is%3Aissue).
+        - label: I read the [Tutorial](https://github.com/Human1-12/xui-cn-evolved/blob/main/TUTORIAL.md) and searched [existing issues](../issues?q=is%3Aissue).
           required: true
         - label: This is a usage question, not a bug report.
           required: true
-        - label: This question is written in English.
+        - label: Written in Chinese or English (中文或英文填写均可).
           required: true
