@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/github/last-commit/Human1-12/xui-cn-evolved?style=flat-square&label=%E6%9C%80%E8%BF%91%E6%9B%B4%E6%96%B0" alt="最近更新">
 </p>
 
-**[快速开始](#-一条命令安装)** · **[功能一览](#-功能一览)** · **[新手教程](TUTORIAL.md)** · **[常见问题](#-常见问题)** · **[English](#-english)**
+**[快速开始](#-一条命令安装)** · **[功能一览](#-功能一览)** · **[新手教程](TUTORIAL.md)** · **[网络入门科普](https://github.com/Human1-12/kexue-shangwang-rumen)** · **[常见问题](#-常见问题)** · **[English](#-english)**
 
 </div>
 
@@ -20,6 +20,11 @@
 > [!TIP]
 > **第一次买 VPS？** 复制下面一条命令，安装时一路回车，几分钟后就能在浏览器里管理节点。
 > 不懂的词，[新手教程](TUTORIAL.md) 里都有解释。
+
+> [!NOTE]
+> **完全零基础？** 先看配套科普仓库 **[科学上网入门](https://github.com/Human1-12/kexue-shangwang-rumen)**：
+> 网页里能直接播放的 6 分钟讲解视频 + 图文教程，讲清楚代理原理、机场与订阅、直连 / 中转 / 专线、客户端怎么用、怎么防骗。
+> 看懂之后再回来用这个面板自己搭节点。
 
 ## ✨ 为什么选它
 
